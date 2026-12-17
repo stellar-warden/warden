@@ -11,7 +11,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:contracts": "cargo test --manifest-path contracts/Cargo.toml",
-    "gen:allowance-cases": "tsx scripts/gen-allowance-cases.ts"
+    "gen:allowance-cases": "tsx scripts/gen-allowance-cases.ts",
+    "demo:allowance": "tsx examples/allowance/demo.ts"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

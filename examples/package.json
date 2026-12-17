@@ -9,6 +9,10 @@
     "@stellar-warden/harness": "workspace:*",
     "@stellar-warden/recorder": "workspace:*",
     "@stellar-warden/sdk": "workspace:*",
-    "@stellar-warden/synthesizer": "workspace:*"
+    "@stellar-warden/synthesizer": "workspace:*",
+    "@stellar-warden/allowance": "workspace:*"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests"
   }
 }

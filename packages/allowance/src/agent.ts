@@ -61,13 +61,13 @@ export function createAgent(opts: AgentOptions): { pay(to: string, amount: strin
         cached_total_spent: bigint;
         spending_limit: bigint;
         period_ledgers: number;
-        spending_history: { ledger_sequence: number }[];
+        spending_history: { ledger_sequence: number | bigint }[];
       };
       const first = d.spending_history?.[0];
       return {
         spent: d.cached_total_spent.toString(),
         limit: d.spending_limit.toString(),
-        resetsAtLedger: first ? first.ledger_sequence + d.period_ledgers : undefined,
+        resetsAtLedger: first ? Number(first.ledger_sequence) + Number(d.period_ledgers) : undefined,
       };
     } catch {
       return {};

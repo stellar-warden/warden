@@ -177,6 +177,18 @@ describe("agent.pay", () => {
     expect(ev.raise.summary).toMatch(/290/); // spent + attempted
   });
 
+  it("limit_refusal_reports_when_the_window_resets", async () => {
+    chain.reads[`${LIMIT}:get_spending_limit_data`] = nativeToScVal(
+      { cached_total_spent: 240n, period_ledgers: 100, spending_limit: 250n, spending_history: [{ amount: 240n, ledger_sequence: 9_950 }] },
+      { type: { cached_total_spent: ["symbol", "i128"], period_ledgers: ["symbol", "u32"], spending_limit: ["symbol", "i128"], spending_history: ["symbol", null] } },
+    );
+    chain.simulateError = contractError(3221);
+    const onLimitReached = vi.fn();
+    await make({ onLimitReached }).pay(PAYEE, "50");
+    expect(onLimitReached.mock.calls[0]![0].refusal.resetsAtLedger).toBe(10_050);
+    expect(onLimitReached.mock.calls[0]![0].refusal.spent).toBe("240");
+  });
+
   it("pay_returns_refusal_for_each_mapped_code", async () => {
     const cases: [number, string][] = [
       [3221, "over_rolling_cap"],
