@@ -41,6 +41,9 @@ WARDEN_OZ_WASM_DIR=<oz>/target/wasm32v1-none/release pnpm demo:allowance -- --te
 It funds a throwaway fee key with friendbot, deploys everything, runs the 13 steps, and exits 0 only if
 every step behaved as expected. It uses new keys and contracts each time, so the ids and hashes differ from
 the committed file. Refusals (steps 3, 6, 7, 8, 9, 13) are caught in simulation, so they have no hash.
+`check-events.ts` re-reads that run's events from testnet RPC and runs the watcher over them
+(`pnpm tsx examples/allowance/check-events.ts`; read-only, but public RPC keeps events only for a short
+window, so it works soon after a run, not weeks later).
 Steps 8 and 9 come back from OZ as error 3002, which OZ uses for both "rule expired" and "no rule covers
 this call", so the SDK reports it as `unknown` rather than guess.
 

@@ -34,8 +34,12 @@ with a ready-to-sign raise proposal.
   token's balance from there is a contract re-entry, which Soroban refuses (`Contract re-entry is not
   allowed`). The floor was removed from the contract, SDK, CLI and evaluator rather than shipped broken. A
   floor would need to live in the account or be checked by the SDK before submitting (advisory only).
-- **Live events are unproven.** The three webhooks in the run came from the SDK seeing refusals in simulation.
-  `createWatcher` and `rpcEventSource` have not decoded a live event.
+- **The watcher was checked once, after the fact.** The three webhooks in the run came from the SDK seeing
+  refusals in simulation, not from the watcher. Afterwards `examples/allowance/check-events.ts` read the run's
+  events from testnet RPC: `rpcEventSource` decoded all 6 (three `spending_limit_enforced`, one
+  `spending_limit_changed`, one `context_rule_removed`, with the right totals) and `createWatcher` raised
+  one soft-limit and one revoke callback, as expected. It has not run as a long-lived poller, and public RPC
+  keeps events only for a short window, so that script works only soon after a run.
 - **No ML-DSA or passkey claim.** The signer kinds exist in the types and the grant builds an `External`
   signer for any verifier you configure, but nothing here has been run with a post-quantum or passkey
   signer. No "quantum" claim is made. If it is later demonstrated, the accurate wording is quantum-safe
@@ -59,7 +63,7 @@ with a ready-to-sign raise proposal.
   every use, but a long-idle grant could need its storage restored before the owner can revoke.
 - `warden allow --submit` is intentionally not implemented: the CLI never signs for the owner. It prints
   unsigned XDR. The testnet script signs as a throwaway owner key to prove the flow.
-- `rpcChain` ran live in the testnet run (reads, simulation, submit). `rpcEventSource` has only run against stubs.
+- `rpcChain` ran live in the testnet run (reads, simulation, submit). `rpcEventSource` was checked against its events afterwards (above).
 - Soroban allows one contract call per transaction, so a `raise` that changes both the per-transaction max and
   the rolling cap is two transactions the owner signs one after the other.
 - The guard's own contract instance TTL is not extended by the guard; on a long-lived deployment someone

@@ -148,9 +148,10 @@ export function createWatcher(opts: WatcherOptions): { poll(): Promise<void>; st
 }
 
 /**
- * Soroban RPC `getEvents` source. UNVERIFIED against a live network until the testnet run
- * (see docs/superpowers/notes/2026-12-go-no-go.md): the topic and data decoding follows OZ v0.8's
- * `#[contractevent]` layout and is exercised in unit tests only through `EventSource` stubs.
+ * Soroban RPC `getEvents` source. Checked once against live testnet events: `examples/allowance/check-events.ts`
+ * decodes the events of the contracts in `testnet-run.json` and the watcher reports the expected callbacks
+ * (see docs/superpowers/notes/2026-12-go-no-go.md). Unit tests exercise it through `EventSource` stubs.
+ * Public RPC nodes keep events only for a short window, so the check only works soon after a run.
  */
 export function rpcEventSource(opts: {
   rpcUrl: string;
