@@ -1,3 +1,5 @@
+import type { AllowanceSpec } from "./allowance.js";
+import { LEDGERS_PER_DAY } from "./allowance.js";
 import type { ArgConstraint, PolicySpec, Rule, ScValue } from "./policyspec.js";
 
 /**
@@ -54,4 +56,26 @@ export function renderValue(v: ScValue): string {
 
 function short(strkey: string): string {
   return `${strkey.slice(0, 4)}…${strkey.slice(-4)}`;
+}
+
+/** Deterministic English rendering of an AllowanceSpec. Unset limits are omitted. */
+export function explainAllowance(spec: AllowanceSpec): string {
+  const days = Math.round((spec.durationLedgers / LEDGERS_PER_DAY) * 10) / 10;
+  const lines: string[] = [];
+  lines.push(
+    `Account ${short(spec.account)} lets a ${spec.agentSigner.kind} agent key "${spec.agentSigner.keyId}" move ${short(spec.token)} under these limits:`,
+  );
+  lines.push(`  - at most ${spec.maxPerTx} per transaction`);
+  lines.push(`  - access lasts ${spec.durationLedgers} ledgers (about ${days} days)`);
+  if (spec.rollingCap) {
+    lines.push(`  - at most ${spec.rollingCap.amount} in total per ${spec.rollingCap.periodLedgers} ledgers`);
+  }
+  if (spec.balanceFloor !== undefined) {
+    lines.push(`  - the account balance may not fall below ${spec.balanceFloor}`);
+  }
+  if (spec.startLedger !== undefined) {
+    lines.push(`  - not valid before ledger ${spec.startLedger}`);
+  }
+  lines.push(`The agent can only call transfer on that token. The owner can raise or revoke the grant at any time.`);
+  return lines.join("\n");
 }
