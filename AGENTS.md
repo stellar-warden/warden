@@ -9,14 +9,14 @@ pnpm install --frozen-lockfile
 pnpm build
 pnpm test
 ```
-Expected: every package passes. The allowance-related counts: core 8, synthesizer 19, allowance 39, cli 6,
+Expected: every package passes. The allowance-related counts: core 8, synthesizer 19, allowance 45, cli 6,
 mcp-server 5, examples 2 tests.
 
 ```bash
 cargo test --manifest-path contracts/allowance-guard/Cargo.toml
 ```
-Expected: `22 passed` (unit tests in `src/test.rs`) and `1 passed` (`tests/differential.rs`, which replays
-`tests/cases.json` against OZ's `spending_limit` and `allowance-guard`; 14 cases replayed, 3 account-level
+Expected: `20 passed` (unit tests in `src/test.rs`) and `1 passed` (`tests/differential.rs`, which replays
+`tests/cases.json` against OZ's `spending_limit` and `allowance-guard`; 12 cases replayed, 3 account-level
 cases skipped on purpose).
 
 ```bash
@@ -33,14 +33,16 @@ Expected: the pre-existing `contracts/` workspace (policy-core, smart-account-li
 ```bash
 cd contracts/allowance-guard && stellar contract build
 ```
-Expected: `Build Complete`, `target/wasm32v1-none/release/allowance_guard.wasm` of 15526 bytes.
+Expected: `Build Complete`, `target/wasm32v1-none/release/allowance_guard.wasm` of 13953 bytes.
 
 ## What each command does and does not prove
 
 - `pnpm demo:allowance` runs the real SDK against an **in-memory chain** that applies the TypeScript
   reference evaluator. It shows behaviour, not on-chain enforcement.
 - The differential test is what ties that evaluator to the real contracts.
-- `pnpm demo:allowance -- --testnet` exits 2 on purpose: the testnet run has not been done, and
-  `examples/allowance/testnet-run.json` does not exist.
+- `examples/allowance/testnet-run.json` is the record of one real testnet run (13 steps, all as expected).
+  `pnpm demo:allowance -- --testnet` repeats it with fresh contracts and keys; it needs the `stellar` CLI
+  and OZ v0.8.0's example wasms in `WARDEN_OZ_WASM_DIR` (see `examples/allowance/README.md`), so a judge
+  can read the committed record without rebuilding OZ. It does not cover a passkey owner or an ML-DSA agent.
 
 See [FULL_ORBIT.md](FULL_ORBIT.md) for the claim list and the honest limits.

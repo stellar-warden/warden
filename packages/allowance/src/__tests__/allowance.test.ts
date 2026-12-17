@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { scValToNative } from "@stellar/stellar-sdk";
-import { createAgent, grant, mapContractError, raise, revoke, status, type Callbacks } from "../index.js";
+import { createAgent, grant, mapContractError, parseContractCode, raise, refusalFromError, revoke, status, type Callbacks } from "../index.js";
 import { ACCOUNT, AGENT_KEY, GUARD, LIMIT, PAYEE, StubChain, TOKEN, VERIFIER, contractError, ctx, spec } from "./helpers.js";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 
@@ -18,6 +18,23 @@ describe("mapContractError", () => {
     expect(mapContractError(4307)).toBe("negative_amount");
     expect(mapContractError(3000)).toBe("revoked");
     expect(mapContractError(1)).toBe("unknown");
+  });
+});
+
+describe("parseContractCode", () => {
+  it("reads the root cause from diagnostics when the host wraps a __check_auth refusal", () => {
+    const text = [
+      "HostError: Error(Auth, InvalidAction)",
+      '  CDSQLF… "error" {"type":"contract","code":4303} ["failing with contract error",4303]',
+      '  CBS3FZ… "error" {"type":"contract","code":4303} ["contract call failed","enforce"]',
+      '  CDLZFC… "error" {"type":"system","code":6,"value":"scecInvalidAction"} ["failed account authentication with error"]',
+    ].join("\n");
+    expect(parseContractCode(text)).toBe(4303);
+    expect(refusalFromError(new Error(text))).toMatchObject({ reason: "over_max_per_tx", code: 4303 });
+  });
+
+  it("returns undefined when there is no contract error at all", () => {
+    expect(parseContractCode("HostError: Error(Auth, InvalidAction)")).toBeUndefined();
   });
 });
 

@@ -2,11 +2,12 @@
  * Warden Allowance demo.
  *
  *   pnpm demo:allowance              offline, deterministic, no network (CI)
- *   pnpm demo:allowance -- --testnet testnet mode (see README: needs the OZ deployment, not run yet)
+ *   pnpm demo:allowance -- --testnet testnet mode: deploys contracts, throwaway keys, writes testnet-run.json
+ *                                    (needs WARDEN_OZ_WASM_DIR and the stellar CLI; see examples/allowance/README.md)
  *
  * OFFLINE mode runs the real SDK (grant, raise, revoke, agent.pay, callbacks, signed webhook) against an
  * in-memory chain that applies the reference evaluator. The Rust differential test checks that evaluator
- * against the real contracts; the on-chain proof is the testnet run.
+ * against the real contracts; the on-chain proof is the testnet run (examples/allowance/testnet-run.json).
  */
 import { pathToFileURL } from "node:url";
 import { StrKey } from "@stellar/stellar-sdk";

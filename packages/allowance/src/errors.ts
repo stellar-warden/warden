@@ -41,10 +41,16 @@ export function mapContractError(code: number): RefusalReason {
   }
 }
 
-/** Pull the first `Error(Contract, #N)` out of a simulation or submit error text. */
+/**
+ * Pull the contract error code out of a simulation or submit error text. A refusal inside the account's
+ * `__check_auth` reaches the caller as `Error(Auth, InvalidAction)`; the real code is only in the
+ * diagnostic events, so fall back to the first contract-type error event (the root cause).
+ */
 export function parseContractCode(text: string): number | undefined {
-  const m = /Error\(Contract, #(\d+)\)/.exec(text);
-  return m ? Number(m[1]) : undefined;
+  const direct = /Error\(Contract, #(\d+)\)/.exec(text);
+  if (direct) return Number(direct[1]);
+  const event = /"type":"contract","code":(\d+)/.exec(text);
+  return event ? Number(event[1]) : undefined;
 }
 
 export function refusalFromError(err: unknown): Refusal {

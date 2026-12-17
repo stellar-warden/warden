@@ -22,10 +22,27 @@ local webhook receiver verifies the HMAC signature on each callback the SDK send
 | The chain | **simulated** in `sim-chain.ts`. It applies the TypeScript reference evaluator |
 | Reference evaluator vs the contracts | checked case by case by `contracts/allowance-guard/tests/differential.rs` against OZ's `spending_limit` and `allowance-guard` |
 | Account-level checks (`revoked`, `expired`, `wrong_signer`) | **not** covered by the differential test; they need a real OZ account |
-| Testnet run (`--testnet`, `testnet-run.json`) | **not run yet**. `pnpm demo:allowance -- --testnet` exits 2 with an explanation. No `testnet-run.json` exists until it has run |
+| Testnet run (`--testnet`, `testnet-run.json`) | **run once, 13 of 13 steps as expected** against a real OZ v0.8 account, OZ's Ed25519 verifier and `spending_limit`, and the built `allowance-guard`. Native XLM stands in for USDC. Passkey owner and ML-DSA agent are **not** run |
 
 Offline mode proves the SDK behaves correctly against a chain that follows the evaluator. It does not
 prove the contracts accept an OZ v0.8 account's signatures; only a testnet run does.
+
+## Testnet run
+
+`testnet-run.json` is the record of one real run (contract ids, every step, transaction hashes for the ones
+that were submitted, the three signed webhooks the receiver verified). To reproduce it you need the `stellar`
+CLI and OZ's example wasms built from `OpenZeppelin/stellar-contracts` v0.8.0
+(`multisig_account_example`, `multisig_ed25519_verifier_example`, `multisig_spending_limit_policy_example`):
+
+```bash
+WARDEN_OZ_WASM_DIR=<oz>/target/wasm32v1-none/release pnpm demo:allowance -- --testnet
+```
+
+It funds a throwaway fee key with friendbot, deploys everything, runs the 13 steps, and exits 0 only if
+every step behaved as expected. It uses new keys and contracts each time, so the ids and hashes differ from
+the committed file. Refusals (steps 3, 6, 7, 8, 9, 13) are caught in simulation, so they have no hash.
+Steps 8 and 9 come back from OZ as error 3002, which OZ uses for both "rule expired" and "no rule covers
+this call", so the SDK reports it as `unknown` rather than guess.
 
 ## Known limits
 

@@ -156,21 +156,22 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
     const agent = createAgent({ spec, ctx, signer: signAs(agentKey, ruleId), callbacks, ruleId, validUntil });
     const showRefusal = (r: { ok: false; refusal: { reason: string; code?: number; message?: string } }) =>
       `${r.refusal.reason}${r.refusal.code ? ` (contract error #${r.refusal.code})` : ""}${r.refusal.message ? `: ${r.refusal.message}` : ""}`;
-    const pay = async (title: string, amount: string, expectOk: boolean, a = agent) => {
+    // `expected` is the refusal reason a correct run produces; a different reason is recorded as unexpected.
+    const pay = async (title: string, amount: string, expected: "permit" | string, a = agent) => {
       begin(title);
       const r = await a.pay(payee, amount);
-      if (r.ok) record(title, expectOk ? "permitted" : "unexpected", `paid ${amount} stroops`, r.hash);
-      else record(title, expectOk ? "unexpected" : "refused", showRefusal(r));
+      if (r.ok) record(title, expected === "permit" ? "permitted" : "unexpected", `paid ${amount} stroops`, r.hash);
+      else record(title, r.refusal.reason === expected ? "refused" : "unexpected", showRefusal(r));
     };
 
-    await pay("Agent pays 500000 stroops (within every limit)", "500000", true);
-    await pay("Agent tries 1500000 (max per transaction is 1000000)", "1500000", false);
-    await pay("Agent pays 1000000 (at the max)", "1000000", true);
-    await pay("Agent pays 1000000 (reaches the daily cap of 2500000)", "1000000", true);
-    await pay("Agent tries 1 more stroop over the daily cap", "1", false);
+    await pay("Agent pays 500000 stroops (within every limit)", "500000", "permit");
+    await pay("Agent tries 1500000 (max per transaction is 1000000)", "1500000", "over_max_per_tx");
+    await pay("Agent pays 1000000 (at the max)", "1000000", "permit");
+    await pay("Agent pays 1000000 (reaches the daily cap of 2500000)", "1000000", "permit");
+    await pay("Agent tries 1 more stroop over the daily cap", "1", "over_rolling_cap");
 
     // raw attempts, bypassing the SDK
-    const attempt = async (title: string, contract: string, fn: string, args: import("@stellar/stellar-sdk").xdr.ScVal[], key: Keypair, rule: number) => {
+    const attempt = async (title: string, contract: string, fn: string, args: import("@stellar/stellar-sdk").xdr.ScVal[], key: Keypair, rule: number, expectCodes: number[]) => {
       begin(title);
       try {
         const unsigned = await chain.buildUnsigned(fee.publicKey(), contract, fn, args);
@@ -179,7 +180,7 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
         record(title, "unexpected", "the call was accepted", sent.hash);
       } catch (err) {
         const r = refusalFromError(err);
-        record(title, "refused", `${r.reason}${r.code ? ` (contract error #${r.code})` : ""}${r.message ? `: ${r.message}` : ""}`);
+        record(title, r.code !== undefined && expectCodes.includes(r.code) ? "refused" : "unexpected", `${r.reason}${r.code ? ` (contract error #${r.code})` : ""}${r.message ? `: ${r.message}` : ""}`);
       }
     };
     const { Address, nativeToScVal } = await import("@stellar/stellar-sdk");
@@ -187,9 +188,10 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
       "Agent calls approve on the token to give itself spending power",
       token,
       "approve",
-      [new Address(account).toScVal(), new Address(fee.publicKey()).toScVal(), nativeToScVal(9_000_000_000n, { type: "i128" }), nativeToScVal(9_999_999, { type: "u32" })],
+      [new Address(account).toScVal(), new Address(fee.publicKey()).toScVal(), nativeToScVal(9_000_000_000n, { type: "i128" }), nativeToScVal((await chain.latestLedger()) + 1000, { type: "u32" })],
       agentKey,
       ruleId,
+      [3223, 4306],
     );
     await attempt(
       "Agent calls remove_context_rule on the account, using its own rule",
@@ -198,6 +200,7 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
       [nativeToScVal(ownerRule, { type: "u32" })],
       agentKey,
       ruleId,
+      [3002],
     );
     await attempt(
       "Agent tries to use the owner's Default rule",
@@ -206,6 +209,7 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
       [nativeToScVal(ownerRule, { type: "u32" })],
       agentKey,
       ownerRule,
+      [3002],
     );
 
     begin("Owner raises the limits");
@@ -218,12 +222,12 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
       spec: { ...spec, maxPerTx: "2000000", rollingCap: { amount: "6000000", periodLedgers: 17280 } },
       ctx, signer: signAs(agentKey, ruleId), callbacks, ruleId, validUntil,
     });
-    await pay("Agent pays 1500000 again", "1500000", true, raised);
+    await pay("Agent pays 1500000 again", "1500000", "permit", raised);
 
     begin("Owner revokes the allowance");
     const rv = await revoke(ruleId, ctx);
     record("Owner revokes the allowance", "done", "rule removed", await ownerSubmit(rv.xdr));
-    await pay("Agent tries to pay after revocation", "1", false, raised);
+    await pay("Agent tries to pay after revocation", "1", "revoked", raised);
 
     await new Promise((r) => setTimeout(r, 200));
     run.webhooksReceived = receiver.received.map((x) => ({ type: x.body.type, signatureVerified: x.verified }));
