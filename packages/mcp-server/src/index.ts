@@ -30,6 +30,8 @@ import {
 } from "@stellar-warden/synthesizer";
 import { runCargoTests, writeCrate } from "@stellar-warden/harness";
 import { buildAddSignerTx, specToStoredRules } from "@stellar-warden/sdk";
+import { ctxFromEnv, rpcChain } from "@stellar-warden/allowance";
+import { registerAllowTools } from "./allow-tools.js";
 
 const HOME = resolve(process.env.WARDEN_HOME ?? ".warden");
 const GENERATED = resolve(process.env.WARDEN_GENERATED_DIR ?? "contracts/generated");
@@ -229,6 +231,10 @@ async function loadSpec(recordingId: string): Promise<PolicySpec> {
 function text(t: string): { content: Array<{ type: "text"; text: string }> } {
   return { content: [{ type: "text", text: t }] };
 }
+
+registerAllowTools(server, (account) =>
+  ctxFromEnv(process.env, rpcChain({ rpcUrl: RPC, networkPassphrase: PASSPHRASE }), account),
+);
 
 const transport = new StdioServerTransport();
 await server.connect(transport);

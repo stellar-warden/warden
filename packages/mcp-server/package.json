@@ -11,7 +11,8 @@
   ],
   "scripts": {
     "build": "tsc -p .",
-    "typecheck": "tsc -p . --noEmit"
+    "typecheck": "tsc -p . --noEmit",
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
@@ -20,7 +21,8 @@
     "@stellar-warden/synthesizer": "workspace:*",
     "@stellar-warden/harness": "workspace:*",
     "zod": "^3.24.0",
-    "@stellar-warden/sdk": "workspace:*"
+    "@stellar-warden/sdk": "workspace:*",
+    "@stellar-warden/allowance": "workspace:*"
   },
   "description": "warden MCP server: AI-assisted policy builder for Stellar smart accounts",
   "license": "Apache-2.0",
@@ -38,5 +40,8 @@
   "homepage": "https://github.com/stellar-warden/warden#readme",
   "bugs": {
     "url": "https://github.com/stellar-warden/warden/issues"
+  },
+  "devDependencies": {
+    "@stellar/stellar-sdk": "^16.0.1"
   }
 }
