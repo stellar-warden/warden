@@ -7,3 +7,4 @@ contracts/generated/*
 .env
 .turbo/
 plan.md
+contracts/allowance-guard/test_snapshots/
