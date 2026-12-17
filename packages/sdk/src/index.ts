@@ -372,3 +372,13 @@ async function fetchSequence(cfg: { rpcUrl: string }, g: string): Promise<string
   if (!entry) throw new Error(`source account ${g} not found on this network`);
   return xdr.LedgerEntryData.fromXDR(entry.xdr, "base64").account().seqNum().toString();
 }
+
+/** Build the UNSIGNED, simulation-assembled transaction for a contract call whose arguments are already ScVals. */
+export function buildUnsignedContractCall(
+  p: { rpcUrl: string; networkPassphrase: string; source: string },
+  contract: string,
+  method: string,
+  args: xdr.ScVal[],
+): Promise<string> {
+  return buildUnsignedInvoke(p, new Contract(contract).call(method, ...args), method);
+}

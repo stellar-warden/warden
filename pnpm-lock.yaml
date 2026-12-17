@@ -45,6 +45,24 @@ importers:
         specifier: workspace:*
         version: link:../packages/synthesizer
 
+  packages/allowance:
+    dependencies:
+      '@stellar/stellar-sdk':
+        specifier: ^16.0.1
+        version: 16.0.1
+      '@stellar-warden/core':
+        specifier: workspace:*
+        version: link:../core
+      '@stellar-warden/recorder':
+        specifier: workspace:*
+        version: link:../recorder
+      '@stellar-warden/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@stellar-warden/synthesizer':
+        specifier: workspace:*
+        version: link:../synthesizer
+
   packages/cli:
     dependencies:
       '@stellar/stellar-sdk':
