@@ -249,3 +249,40 @@ fn uninstall_removes_params() {
     assert_eq!(outcome(r), Err(GuardError::NotInstalled as u32));
     assert_eq!(f.transfer(1), Err(GuardError::NotInstalled as u32));
 }
+
+#[test]
+fn enforce_requires_account_auth() {
+    let f = fx(params(100, 0, 0), 1_000);
+    f.e.set_auths(&[]);
+    let r = f.client().try_enforce(
+        &f.ctx(symbol_short!("transfer"), 1),
+        &f.signers(),
+        &f.rule,
+        &f.account,
+    );
+    assert!(r.is_err() || r.unwrap().is_err(), "enforce must need the smart account's auth");
+}
+
+#[test]
+fn huge_amount_is_refused_not_overflowed() {
+    // max_per_tx at the top of i128 with a floor set: the balance arithmetic must not overflow.
+    let f = fx(params(i128::MAX, 0, 1), 1_000);
+    assert_eq!(f.transfer(i128::MAX), Err(GuardError::BelowBalanceFloor as u32));
+}
+
+#[test]
+fn set_params_on_uninstalled_rule_refused() {
+    let f = fx(params(100, 0, 0), 1_000);
+    let mut rule = f.rule.clone();
+    rule.id = 99;
+    let r = f.client().try_set_params(&params(1, 0, 0), &rule, &f.account);
+    assert_eq!(outcome(r), Err(GuardError::NotInstalled as u32));
+}
+
+#[test]
+fn set_params_validates_like_install() {
+    let f = fx(params(100, 0, 0), 1_000);
+    let r = f.client().try_set_params(&params(0, 0, 0), &f.rule, &f.account);
+    assert_eq!(outcome(r), Err(GuardError::InvalidParams as u32));
+    assert_eq!(f.client().get_params(&7, &f.account).max_per_tx, 100);
+}
