@@ -34,6 +34,8 @@ export function mapContractError(code: number): RefusalReason {
       return "over_max_per_tx";
     case 4304:
       return "not_yet_valid";
+    case 4308:
+      return "payee_not_allowed";
     case 3000:
       return "revoked";
     default:

@@ -47,6 +47,7 @@ fn map_code(code: u32) -> &'static str {
         3223 | 4306 => "wrong_function",
         4303 => "over_max_per_tx",
         4304 => "not_yet_valid",
+        4308 => "payee_not_allowed",
         other => panic!("unmapped contract error {other}"),
     }
 }
@@ -59,6 +60,11 @@ fn contracts_agree_with_the_reference_evaluator() {
     let max = i128_of(&spec["maxPerTx"]);
     let cap = spec.get("rollingCap").map(|c| (i128_of(&c["amount"]), c["periodLedgers"].as_u64().unwrap() as u32));
     let start = spec.get("startLedger").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
+    let payee_names: std::vec::Vec<String> = spec
+        .get("payees")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().map(|x| x.as_str().unwrap().to_string()).collect())
+        .unwrap_or_default();
 
     let mut checked = 0;
     let mut skipped_account_level = 0;
@@ -97,16 +103,24 @@ fn contracts_agree_with_the_reference_evaluator() {
         let mut signers = Vec::new(&e);
         signers.push_back(Signer::Delegated(Address::generate(&e)));
 
-        guard.install(&GuardParams { max_per_tx: max, valid_from_ledger: start }, &rule, &account);
+        // The spec's payee strkeys are placeholders: each distinct string becomes one generated address.
+        let mut addr_of: std::collections::HashMap<String, Address> = std::collections::HashMap::new();
+        let mut payees = Vec::new(&e);
+        for n in &payee_names {
+            let a = Address::generate(&e);
+            addr_of.insert(n.clone(), a.clone());
+            payees.push_back(a);
+        }
+        guard.install(&GuardParams { max_per_tx: max, valid_from_ledger: start, payees }, &rule, &account);
         let limit = SpendingLimitPolicyClient::new(&e, &limit_id);
         if let Some((amount, period)) = cap {
             limit.install(&SpendingLimitAccountParams { spending_limit: amount, period_ledgers: period }, &rule, &account);
         }
 
-        let ctx = |fn_name: &str, amount: i128| {
+        let ctx = |fn_name: &str, amount: i128, to: Option<&Address>| {
             let mut args: Vec<Val> = Vec::new(&e);
             args.push_back(account.clone().into_val(&e));
-            args.push_back(Address::generate(&e).into_val(&e));
+            args.push_back(to.cloned().unwrap_or_else(|| Address::generate(&e)).into_val(&e));
             args.push_back(amount.into_val(&e));
             Context::Contract(ContractContext { contract: token.clone(), fn_name: Symbol::new(&e, fn_name), args })
         };
@@ -114,12 +128,14 @@ fn contracts_agree_with_the_reference_evaluator() {
         // Replay the transfers the window already counts.
         for s in case["state"]["spent"].as_array().unwrap() {
             e.ledger().with_mut(|li| li.sequence_number = s["ledger"].as_u64().unwrap() as u32);
-            limit.enforce(&ctx("transfer", i128_of(&s["amount"])), &signers, &rule, &account);
+            limit.enforce(&ctx("transfer", i128_of(&s["amount"]), None), &signers, &rule, &account);
         }
 
         let a = &case["attempt"];
         e.ledger().with_mut(|li| li.sequence_number = a["ledger"].as_u64().unwrap() as u32);
-        let context = ctx(a["fn"].as_str().unwrap(), i128_of(&a["amount"]));
+        // A named payee maps to its generated address; a missing or unknown one is a stranger.
+        let to = a.get("to").and_then(|v| v.as_str()).and_then(|n| addr_of.get(n)).cloned();
+        let context = ctx(a["fn"].as_str().unwrap(), i128_of(&a["amount"]), to.as_ref());
 
         // Rule order: spending_limit first, then the guard. First refusal wins.
         let mut outcome = "permit";
@@ -138,6 +154,6 @@ fn contracts_agree_with_the_reference_evaluator() {
     }
     let total = file["cases"].as_array().unwrap().len();
     assert_eq!(checked + skipped_account_level, total, "every case is either replayed or skipped");
-    assert!(checked >= 12, "only {checked} cases were checked");
+    assert!(checked >= 16, "only {checked} cases were checked");
     assert_eq!(skipped_account_level, 3, "expected revoked, expired, wrong_signer to be the only skips");
 }

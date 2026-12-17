@@ -55,6 +55,7 @@ export async function runAllow(
           durationLedgers: parseDuration(need("duration")),
           ...(flags["daily-cap"] ? { rollingCap: { amount: flags["daily-cap"], periodLedgers: 17280 } } : {}),
           ...(flags.start ? { startLedger: Number(flags.start) } : {}),
+          ...(flags.payees ? { payees: flags.payees.split(",").map((x) => x.trim()) } : {}),
         });
         const ctx = makeCtx(env, chain, spec.account);
         const out = await grant(spec, ctx);
@@ -68,6 +69,8 @@ export async function runAllow(
         const patch: RaisePatch = {
           ...(flags["max-per-tx"] ? { maxPerTx: flags["max-per-tx"] } : {}),
           ...(flags["daily-cap"] ? { rollingCapAmount: flags["daily-cap"] } : {}),
+          // `--payees none` removes the restriction, which widens the grant, so it is spelled out.
+          ...(flags.payees ? { payees: flags.payees === "none" ? [] : flags.payees.split(",").map((x) => x.trim()) } : {}),
         };
         const p = await raise(Number(need("rule")), patch, makeCtx(env, chain, need("account")));
         print(p.summary);

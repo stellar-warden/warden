@@ -58,6 +58,21 @@ describe("warden allow", () => {
     expect(r.builds[0]!.fn).toBe("add_context_rule");
   });
 
+  it("cli_grant_with_payees_explains_and_encodes_them", async () => {
+    const payees = `${id(6)},${id(7)}`;
+    const r = await run(["grant", ...FLAGS, "--max-per-tx", "100", "--duration", "7d", "--payees", payees]);
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/may only pay/);
+    const policies = r.builds[0]!.args[4] as Record<string, { payees: string[] }>;
+    expect(policies[ENV.WARDEN_GUARD]!.payees).toEqual([id(6), id(7)]);
+  });
+
+  it("cli_grant_rejects_a_malformed_payee_before_building_anything", async () => {
+    const r = await run(["grant", ...FLAGS, "--max-per-tx", "100", "--duration", "7d", "--payees", "nope"]);
+    expect(r.code).toBe(1);
+    expect(r.builds).toHaveLength(0);
+  });
+
   it("cli_refuses_submit_because_it_never_signs_for_the_owner", async () => {
     const r = await run(["grant", ...FLAGS, "--max-per-tx", "100", "--duration", "7d", "--submit"]);
     expect(r.code).toBe(1);

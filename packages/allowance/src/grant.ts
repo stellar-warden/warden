@@ -1,7 +1,7 @@
 import { scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { AllowanceSpecSchema, explainAllowance, type AllowanceSpec } from "@stellar-warden/core";
 import type { Ctx } from "./chain.js";
-import { addr, addressMap, i128, struct, sym, u32 } from "./encode.js";
+import { addr, addrVec, addressMap, i128, struct, sym, u32 } from "./encode.js";
 import { xdr as xdrNs } from "@stellar/stellar-sdk";
 
 /** An unsigned change for the OWNER to sign. Nothing in this package signs for the owner. */
@@ -15,6 +15,8 @@ export interface RaisePatch {
   maxPerTx?: string;
   /** New rolling cap amount. OZ `spending_limit` cannot change the period, only the amount. */
   rollingCapAmount?: string;
+  /** Replace the payee allowlist. An empty list removes the restriction, so it is a widening change. */
+  payees?: string[];
 }
 
 function parseSpec(input: unknown): AllowanceSpec {
@@ -49,6 +51,7 @@ export async function grant(input: AllowanceSpec, ctx: Ctx): Promise<{ xdr: stri
       struct({
         max_per_tx: i128(spec.maxPerTx),
         valid_from_ledger: u32(spec.startLedger ?? 0),
+        payees: addrVec(spec.payees ?? []),
       }),
     ],
   ];
@@ -72,8 +75,8 @@ export async function grant(input: AllowanceSpec, ctx: Ctx): Promise<{ xdr: stri
 
 /** Unsigned policy changes that lift the limits. The owner signs; the agent can never widen its own limits. */
 export async function raise(ruleId: number, patch: RaisePatch, ctx: Ctx): Promise<RaiseProposal> {
-  if (patch.maxPerTx === undefined && patch.rollingCapAmount === undefined) {
-    throw new Error("nothing to change: pass maxPerTx or rollingCapAmount");
+  if (patch.maxPerTx === undefined && patch.rollingCapAmount === undefined && patch.payees === undefined) {
+    throw new Error("nothing to change: pass maxPerTx, rollingCapAmount or payees");
   }
   const rule = await ctx.chain.read(ctx.account, "get_context_rule", [u32(ruleId)]);
   const xdrs: string[] = [];
@@ -87,26 +90,30 @@ export async function raise(ruleId: number, patch: RaisePatch, ctx: Ctx): Promis
     );
     parts.push(`rolling cap to ${patch.rollingCapAmount}`);
   }
-  if (patch.maxPerTx !== undefined) {
+  if (patch.maxPerTx !== undefined || patch.payees !== undefined) {
     const cur = scValToNative(await ctx.chain.read(ctx.guard, "get_params", [u32(ruleId), addr(ctx.account)])) as {
       max_per_tx: bigint;
       valid_from_ledger: number;
+      payees?: string[];
     };
     const next = {
       max_per_tx: patch.maxPerTx !== undefined ? BigInt(patch.maxPerTx) : cur.max_per_tx,
       valid_from_ledger: cur.valid_from_ledger,
+      payees: patch.payees ?? cur.payees ?? [],
     };
     xdrs.push(
       await ctx.chain.buildUnsigned(ctx.source, ctx.guard, "set_params", [
         struct({
           max_per_tx: i128(next.max_per_tx),
           valid_from_ledger: u32(next.valid_from_ledger),
+          payees: addrVec(next.payees),
         }),
         rule,
         addr(ctx.account),
       ], { sequenceOffset: xdrs.length }),
     );
-    parts.push(`max per transaction to ${patch.maxPerTx}`);
+    if (patch.maxPerTx !== undefined) parts.push(`max per transaction to ${patch.maxPerTx}`);
+    if (patch.payees !== undefined) parts.push(patch.payees.length ? `allowed payees to ${patch.payees.length} address(es)` : "no payee restriction");
   }
   return { xdrs, summary: `Owner signs ${xdrs.length} change(s) on rule ${ruleId}: ${parts.join(", ")}.${xdrs.length > 1 ? " Submit them in order." : ""}` };
 }

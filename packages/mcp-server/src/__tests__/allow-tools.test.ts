@@ -69,6 +69,15 @@ describe("allowance MCP tools", () => {
     expect(out).toMatch(/signs it with their own wallet|owner/i);
   });
 
+  it("allow_build_grant_accepts_payees", async () => {
+    const client = await connect();
+    builds.length = 0;
+    const out = textOf(await client.callTool({ name: "allow_build_grant", arguments: { ...grantArgs, payees: [id(6)] } }));
+    expect(out).toContain("UNSIGNED-add_context_rule");
+    const policies = builds[0]!.args[4] as Record<string, { payees: string[] }>;
+    expect(policies[id(3)]!.payees).toEqual([id(6)]);
+  });
+
   it("allow_explain_needs_no_network", async () => {
     const client = await connect();
     builds.length = 0;

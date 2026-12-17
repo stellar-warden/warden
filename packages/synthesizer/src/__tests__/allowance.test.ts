@@ -83,6 +83,49 @@ describe("evalAllowance", () => {
   });
 });
 
+describe("payee allowlist", () => {
+  const A = "C" + "D".repeat(55);
+  const B = "C" + "E".repeat(55);
+  const STRANGER = "C" + "F".repeat(55);
+  const listed: AllowanceSpec = AllowanceSpecSchema.parse({ ...spec, payees: [A, B] });
+  const why = (a: Partial<AllowanceAttempt>, s: AllowanceSpec = listed) => {
+    const r = evalAllowance(s, attempt(a), fresh());
+    return r.ok ? "permit" : r.reason;
+  };
+
+  it("permits each listed payee and refuses anyone else", () => {
+    expect(why({ to: A })).toBe("permit");
+    expect(why({ to: B })).toBe("permit");
+    expect(why({ to: STRANGER })).toBe("payee_not_allowed");
+  });
+
+  it("refuses an attempt that names no payee when a list is set", () => {
+    expect(why({})).toBe("payee_not_allowed");
+  });
+
+  it("ignores the payee when there is no list", () => {
+    expect(why({ to: STRANGER }, spec)).toBe("permit");
+    expect(why({}, spec)).toBe("permit");
+  });
+
+  it("zero amount to an unlisted payee is permitted, like the contract", () => {
+    expect(why({ amount: "0", to: STRANGER })).toBe("permit");
+  });
+
+  it("is checked after not_yet_valid and before the per-transaction maximum", () => {
+    expect(why({ ledger: 899, to: STRANGER })).toBe("not_yet_valid");
+    expect(why({ amount: "101", to: STRANGER })).toBe("payee_not_allowed");
+    expect(why({ amount: "101", to: A })).toBe("over_max_per_tx");
+  });
+
+  it("the canonical spec generates the payee cases", () => {
+    const names = generateAllowanceCases(canonicalAllowanceSpec()).map((c) => c.name);
+    for (const n of ["payee_not_allowed", "payee_not_allowed_when_missing", "permit_second_payee", "permit_zero_amount_to_unlisted_payee"]) {
+      expect(names, n).toContain(n);
+    }
+  });
+});
+
 describe("generateAllowanceCases", () => {
   it("generate_cases_covers_every_reason", () => {
     const cases = generateAllowanceCases(spec);
@@ -114,6 +157,7 @@ describe("generateAllowanceCases", () => {
       durationLedgers: 50,
     });
     const seen = new Set(generateAllowanceCases(min).map((c) => c.expect));
+    expect(seen.has("payee_not_allowed")).toBe(false);
     expect(seen.has("over_rolling_cap")).toBe(false);
     expect(seen.has("not_yet_valid")).toBe(false);
     expect(seen.has("over_max_per_tx")).toBe(true);

@@ -73,6 +73,9 @@ export function explainAllowance(spec: AllowanceSpec): string {
   if (spec.startLedger !== undefined) {
     lines.push(`  - not valid before ledger ${spec.startLedger}`);
   }
+  if (spec.payees && spec.payees.length > 0) {
+    lines.push(`  - may only pay ${spec.payees.map(short).join(", ")}`);
+  }
   lines.push(`The agent can only call transfer on that token. The owner can raise or revoke the grant at any time.`);
   return lines.join("\n");
 }

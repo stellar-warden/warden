@@ -23,6 +23,7 @@ export function canonicalAllowanceSpec(): AllowanceSpec {
     durationLedgers: 500,
     rollingCap: { amount: "250", periodLedgers: 100 },
     startLedger: 900,
+    payees: ["C" + "D".repeat(55), "C" + "E".repeat(55)],
   });
 }
 
@@ -45,6 +46,7 @@ export function generateAllowanceCases(spec: AllowanceSpec): AllowanceCase[] {
     fn: "transfer",
     amount: okAmount.toString(),
     signer: spec.agentSigner.keyId,
+    ...(spec.payees && spec.payees.length > 0 ? { to: spec.payees[0] } : {}),
     ...over,
   });
   const fresh = (over: Partial<AllowanceState> = {}): AllowanceState => ({
@@ -87,6 +89,13 @@ export function generateAllowanceCases(spec: AllowanceSpec): AllowanceCase[] {
       base(),
       fresh({ spent: [{ ledger: ledger - period, amount: cap.toString() }] }),
     );
+  }
+  if (spec.payees && spec.payees.length > 0) {
+    const stranger = "C" + "F".repeat(55);
+    add("payee_not_allowed", "payee_not_allowed", base({ to: stranger }));
+    add("payee_not_allowed_when_missing", "payee_not_allowed", { ...base(), to: undefined });
+    if (spec.payees.length > 1) add("permit_second_payee", "permit", base({ to: spec.payees[1] }));
+    add("permit_zero_amount_to_unlisted_payee", "permit", base({ amount: "0", to: stranger }));
   }
   if (start > 0) {
     add("not_yet_valid", "not_yet_valid", base({ ledger: start - 1 }));

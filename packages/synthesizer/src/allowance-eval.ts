@@ -11,6 +11,7 @@ export type AllowanceReason =
   | "over_max_per_tx"
   | "over_rolling_cap"
   | "not_yet_valid"
+  | "payee_not_allowed"
   | "expired"
   | "wrong_function"
   | "wrong_signer"
@@ -24,6 +25,8 @@ export interface AllowanceAttempt {
   amount: string;
   /** Key id of the signer that authorized the call. */
   signer: string;
+  /** Payee of the transfer (its second argument). Only consulted when the spec has `payees`. */
+  to?: string;
 }
 
 export interface AllowanceState {
@@ -61,6 +64,9 @@ export function evalAllowance(spec: AllowanceSpec, a: AllowanceAttempt, state: A
     if (total + amount > BigInt(spec.rollingCap.amount)) return refuse("over_rolling_cap");
   }
   if (a.ledger < (spec.startLedger ?? 0)) return refuse("not_yet_valid");
+  if (spec.payees && spec.payees.length > 0 && (a.to === undefined || !spec.payees.includes(a.to))) {
+    return refuse("payee_not_allowed");
+  }
   if (amount > BigInt(spec.maxPerTx)) return refuse("over_max_per_tx");
   return { ok: true };
 }

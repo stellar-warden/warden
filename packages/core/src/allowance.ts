@@ -32,9 +32,18 @@ export const AllowanceSpecSchema = z
     durationLedgers: Ledgers,
     rollingCap: z.object({ amount: PositiveI128, periodLedgers: Ledgers }).strict().optional(),
     startLedger: z.number().int().nonnegative().optional(),
+    /** If set and not empty, the agent may only pay these addresses. At most MAX_PAYEES, no duplicates. */
+    payees: z
+      .array(StrKey)
+      .min(1)
+      .max(20)
+      .refine((a) => new Set(a).size === a.length, "payees must not repeat")
+      .optional(),
   })
   .strict();
 
 export type AllowanceSpec = z.infer<typeof AllowanceSpecSchema>;
 
 export const LEDGERS_PER_DAY = 17280;
+/** Mirrors `MAX_PAYEES` in the allowance-guard contract. */
+export const MAX_PAYEES = 20;

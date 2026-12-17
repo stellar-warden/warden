@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { scValToNative } from "@stellar/stellar-sdk";
 import { createAgent, grant, mapContractError, parseContractCode, raise, refusalFromError, revoke, status, type Callbacks } from "../index.js";
-import { ACCOUNT, AGENT_KEY, GUARD, LIMIT, PAYEE, StubChain, TOKEN, VERIFIER, contractError, ctx, spec } from "./helpers.js";
+import { ACCOUNT, AGENT_KEY, GUARD, LIMIT, PAYEE, StubChain, TOKEN, VERIFIER, contractError, contractId, ctx, spec } from "./helpers.js";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 
 const signer = async (x: string) => `${x}:signed`;
@@ -12,6 +12,7 @@ describe("mapContractError", () => {
     expect(mapContractError(3224)).toBe("history_full");
     expect(mapContractError(4303)).toBe("over_max_per_tx");
     expect(mapContractError(4304)).toBe("not_yet_valid");
+    expect(mapContractError(4308)).toBe("payee_not_allowed");
     expect(mapContractError(4306)).toBe("wrong_function");
     expect(mapContractError(3223)).toBe("wrong_function");
     expect(mapContractError(3226)).toBe("negative_amount");
@@ -61,7 +62,7 @@ describe("grant", () => {
     const keys = Object.keys(policies).sort();
     expect(keys).toEqual([GUARD, LIMIT].sort());
     expect(policies[LIMIT]).toEqual({ period_ledgers: 100, spending_limit: 250n });
-    expect(policies[GUARD]).toEqual({ max_per_tx: 100n, valid_from_ledger: 0 });
+    expect(policies[GUARD]).toEqual({ max_per_tx: 100n, valid_from_ledger: 0, payees: [] });
   });
 
   it("grant_without_rolling_cap_installs_only_the_guard", async () => {
@@ -69,6 +70,25 @@ describe("grant", () => {
     await grant(spec({ rollingCap: undefined }), ctx(chain));
     const policies = scValToNative(chain.builds[0]!.raw[4]!);
     expect(Object.keys(policies)).toEqual([GUARD]);
+  });
+
+  it("grant_encodes_the_payee_allowlist_as_addresses", async () => {
+    const chain = new StubChain();
+    const other = contractId(6);
+    await grant(spec({ payees: [PAYEE, other] }), ctx(chain));
+    const policies = scValToNative(chain.builds[0]!.raw[4]!);
+    expect(policies[GUARD].payees).toEqual([PAYEE, other]);
+  });
+
+  it("grant_refuses_a_malformed_or_repeated_or_oversized_allowlist", async () => {
+    const chain = new StubChain();
+    const withPayees = (payees: unknown) => ({ ...spec(), payees }) as never;
+    await expect(grant(withPayees(["nope"]), ctx(chain))).rejects.toThrow(/payees/);
+    await expect(grant(withPayees([PAYEE, PAYEE]), ctx(chain))).rejects.toThrow(/repeat/);
+    await expect(grant(withPayees([]), ctx(chain))).rejects.toThrow(/payees/);
+    const many = Array.from({ length: 21 }, (_, i) => contractId(100 + i));
+    await expect(grant(withPayees(many), ctx(chain))).rejects.toThrow(/payees/);
+    expect(chain.builds).toHaveLength(0);
   });
 
   it("grant_requires_duration_and_max_per_tx", async () => {
@@ -93,8 +113,8 @@ describe("raise and revoke and status", () => {
     chain = new StubChain();
     chain.reads[`${ACCOUNT}:get_context_rule`] = ruleVal;
     chain.reads[`${GUARD}:get_params`] = nativeToScVal(
-      { max_per_tx: 100n, valid_from_ledger: 0 },
-      { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"] } },
+      { max_per_tx: 100n, valid_from_ledger: 0, payees: [] },
+      { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"], payees: ["symbol", null] } },
     );
   });
 
@@ -107,9 +127,37 @@ describe("raise and revoke and status", () => {
     expect(limit!.args[0]).toBe(900n);
     expect(guard!.contract).toBe(GUARD);
     expect(guard!.fn).toBe("set_params");
-    expect(guard!.args[0]).toEqual({ max_per_tx: 400n, valid_from_ledger: 0 });
+    expect(guard!.args[0]).toEqual({ max_per_tx: 400n, valid_from_ledger: 0, payees: [] });
     expect(p.summary).toMatch(/400/);
     expect(p.summary).toMatch(/900/);
+  });
+
+  it("raise_can_replace_the_allowlist_and_keeps_the_other_params", async () => {
+    const other = contractId(6);
+    const p = await raise(7, { payees: [other] }, ctx(chain));
+    expect(p.xdrs).toHaveLength(1);
+    expect(chain.builds[0]!.fn).toBe("set_params");
+    expect(chain.builds[0]!.args[0]).toEqual({ max_per_tx: 100n, valid_from_ledger: 0, payees: [other] });
+    expect(p.summary).toMatch(/payee/);
+  });
+
+  it("raise_of_max_per_tx_keeps_the_existing_allowlist", async () => {
+    chain.reads[`${GUARD}:get_params`] = nativeToScVal(
+      { max_per_tx: 100n, valid_from_ledger: 0, payees: [new Address(PAYEE).toScVal()] },
+      { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"], payees: ["symbol", null] } },
+    );
+    await raise(7, { maxPerTx: "300" }, ctx(chain));
+    expect(chain.builds[0]!.args[0]).toEqual({ max_per_tx: 300n, valid_from_ledger: 0, payees: [PAYEE] });
+  });
+
+  it("raise_with_an_empty_list_removes_the_restriction", async () => {
+    chain.reads[`${GUARD}:get_params`] = nativeToScVal(
+      { max_per_tx: 100n, valid_from_ledger: 0, payees: [new Address(PAYEE).toScVal()] },
+      { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"], payees: ["symbol", null] } },
+    );
+    const p = await raise(7, { payees: [] }, ctx(chain));
+    expect((chain.builds[0]!.args[0] as { payees: string[] }).payees).toEqual([]);
+    expect(p.summary).toMatch(/no payee restriction/);
   });
 
   it("raise_with_nothing_to_change_is_an_error", async () => {
@@ -169,8 +217,8 @@ describe("agent.pay", () => {
     );
     chain.reads[`${ACCOUNT}:get_context_rule`] = nativeToScVal({ id: 7 }, { type: { id: ["symbol", "u32"] } });
     chain.reads[`${GUARD}:get_params`] = nativeToScVal(
-      { max_per_tx: 100n, valid_from_ledger: 0 },
-      { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"] } },
+      { max_per_tx: 100n, valid_from_ledger: 0, payees: [] },
+      { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"], payees: ["symbol", null] } },
     );
   });
 
@@ -193,6 +241,17 @@ describe("agent.pay", () => {
     expect(ev.raise.summary).toMatch(/290/); // spent + attempted
   });
 
+  it("an_unlisted_payee_fires_onLimitReached_without_a_raise_proposal", async () => {
+    chain.simulateError = contractError(4308);
+    const onLimitReached = vi.fn();
+    const r = await make({ onLimitReached }).pay(PAYEE, "50");
+    expect(r).toMatchObject({ ok: false, refusal: { reason: "payee_not_allowed", code: 4308 } });
+    expect(chain.submitted).toBe(0);
+    expect(onLimitReached).toHaveBeenCalledTimes(1);
+    // The agent chose this payee, so the SDK does not offer the owner a one-click way to approve it.
+    expect(onLimitReached.mock.calls[0]![0].raise).toBeUndefined();
+  });
+
   it("limit_refusal_reports_when_the_window_resets", async () => {
     chain.reads[`${LIMIT}:get_spending_limit_data`] = nativeToScVal(
       { cached_total_spent: 240n, period_ledgers: 100, spending_limit: 250n, spending_history: [{ amount: 240n, ledger_sequence: 9_950 }] },
@@ -212,6 +271,7 @@ describe("agent.pay", () => {
       [4303, "over_max_per_tx"],
       [4304, "not_yet_valid"],
       [4306, "wrong_function"],
+      [4308, "payee_not_allowed"],
       [9999, "unknown"],
     ];
     for (const [code, reason] of cases) {

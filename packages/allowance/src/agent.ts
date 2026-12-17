@@ -45,7 +45,7 @@ export async function safeCall<E>(fn: ((e: E) => void | Promise<void>) | undefin
   }
 }
 
-const LIMIT_REASONS = new Set(["over_max_per_tx", "over_rolling_cap", "history_full"]);
+const LIMIT_REASONS = new Set(["over_max_per_tx", "over_rolling_cap", "history_full", "payee_not_allowed"]);
 
 /**
  * An agent's payment surface. `pay` builds the transfer, has the agent sign, then simulates BEFORE

@@ -32,6 +32,17 @@ describe("AllowanceSpec", () => {
     expect(AllowanceSpecSchema.safeParse(minimal).success).toBe(true);
   });
 
+  it("payees_accepts_a_short_list_and_rejects_empty_repeated_oversized_or_malformed", () => {
+    const g = (c: string) => "G" + c.repeat(55);
+    expect(AllowanceSpecSchema.safeParse({ ...minimal, payees: [g("A"), g("B")] }).success).toBe(true);
+    expect(AllowanceSpecSchema.safeParse({ ...minimal, payees: [] }).success).toBe(false);
+    expect(AllowanceSpecSchema.safeParse({ ...minimal, payees: [g("A"), g("A")] }).success).toBe(false);
+    expect(AllowanceSpecSchema.safeParse({ ...minimal, payees: ["not-an-address"] }).success).toBe(false);
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".slice(0, 21).split("");
+    expect(AllowanceSpecSchema.safeParse({ ...minimal, payees: letters.map(g) }).success).toBe(false);
+    expect(AllowanceSpecSchema.safeParse({ ...minimal, payees: letters.slice(0, 20).map(g) }).success).toBe(true);
+  });
+
   it("rejects_unknown_keys_and_bad_durations", () => {
     expect(AllowanceSpecSchema.safeParse({ ...minimal, extra: 1 }).success).toBe(false);
     expect(AllowanceSpecSchema.safeParse({ ...minimal, durationLedgers: 0 }).success).toBe(false);
@@ -57,6 +68,13 @@ describe("explainAllowance", () => {
     expect(text).toContain("17280 ledgers");
     expect(text).toContain("123456");
     expect(text).toContain("ed25519");
+  });
+
+  it("explain_lists_the_allowed_payees_only_when_set", () => {
+    const A = "G" + "A".repeat(55);
+    const text = explainAllowance(AllowanceSpecSchema.parse({ ...minimal, payees: [A] }));
+    expect(text).toContain("may only pay GAAA…AAAA");
+    expect(explainAllowance(AllowanceSpecSchema.parse(minimal))).not.toMatch(/may only pay/);
   });
 
   it("explain_omits_unset_optional_limits", () => {

@@ -5,7 +5,7 @@
  * the real contracts. It is NOT the chain: the testnet run is the on-chain proof. Error texts mimic the
  * host's `Error(Contract, #N)` so the SDK's real error mapping is what the demo exercises.
  */
-import { nativeToScVal, scValToNative, type xdr } from "@stellar/stellar-sdk";
+import { Address, nativeToScVal, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { AllowanceSpecSchema, type AllowanceSpec } from "@stellar-warden/core";
 import { evalAllowance, recordSpend, type AllowanceAttempt, type AllowanceReason, type AllowanceState } from "@stellar-warden/synthesizer";
 import type { Chain } from "@stellar-warden/allowance";
@@ -14,6 +14,7 @@ const CODE: Record<AllowanceReason, number> = {
   over_max_per_tx: 4303,
   over_rolling_cap: 3221,
   not_yet_valid: 4304,
+  payee_not_allowed: 4308,
   expired: 3002,
   wrong_function: 3223,
   wrong_signer: 3016,
@@ -67,8 +68,12 @@ export class SimChain implements Chain {
     if (fn === "get_context_rule") return nativeToScVal({ id: ruleId, valid_until: rule.validUntil }, { type: { id: ["symbol", "u32"], valid_until: ["symbol", "u32"] } });
     if (fn === "get_params") {
       return nativeToScVal(
-        { max_per_tx: BigInt(rule.spec.maxPerTx), valid_from_ledger: rule.spec.startLedger ?? 0 },
-        { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"] } },
+        {
+          max_per_tx: BigInt(rule.spec.maxPerTx),
+          valid_from_ledger: rule.spec.startLedger ?? 0,
+          payees: (rule.spec.payees ?? []).map((p) => new Address(p).toScVal()),
+        },
+        { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"], payees: ["symbol", null] } },
       );
     }
     if (fn === "get_spending_limit_data" && rule.spec.rollingCap) {
@@ -108,6 +113,7 @@ export class SimChain implements Chain {
       ledger: this.ledger,
       fn: tx.fn,
       amount,
+      ...(tx.fn === "transfer" ? { to: String(tx.args[1]) } : {}),
       signer: who === "agent" ? this.addrs.agentKey : "unknown",
     };
     const verdict = evalAllowance(rule.spec, attempt, rule.state);
@@ -149,6 +155,7 @@ export class SimChain implements Chain {
         maxPerTx: String(guard.max_per_tx),
         durationLedgers: validUntil - this.ledger,
         startLedger: Number(guard.valid_from_ledger),
+        ...(Array.isArray(guard.payees) && guard.payees.length > 0 ? { payees: guard.payees as string[] } : {}),
         ...(limit ? { rollingCap: { amount: String(limit.spending_limit), periodLedgers: Number(limit.period_ledgers) } } : {}),
       });
       const id = this.nextRule++;
@@ -158,8 +165,9 @@ export class SimChain implements Chain {
       rule.spec = { ...rule.spec, rollingCap: { ...rule.spec.rollingCap!, amount: String(tx.args[0]) } };
     } else if (tx.fn === "set_params") {
       const rule = [...this.rules.values()][0]!;
-      const p = tx.args[0] as { max_per_tx: bigint };
-      rule.spec = { ...rule.spec, maxPerTx: p.max_per_tx.toString() };
+      const p = tx.args[0] as { max_per_tx: bigint; payees?: string[] };
+      const { payees: _old, ...rest } = rule.spec;
+      rule.spec = { ...rest, maxPerTx: p.max_per_tx.toString(), ...(p.payees && p.payees.length > 0 ? { payees: p.payees } : {}) };
     } else if (tx.fn === "remove_context_rule") {
       const rule = this.rules.get(Number(tx.args[0]));
       if (!rule) throw new Error("Error(Contract, #3000)");

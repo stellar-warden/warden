@@ -1,6 +1,6 @@
 /**
  * Warden Allowance on Stellar TESTNET: deploys OZ's account, Ed25519 verifier and spending_limit policy
- * plus Warden's allowance-guard, then runs the ten-step flow with throwaway keys and records every result.
+ * plus Warden's allowance-guard, then runs the 15-step flow with throwaway keys and records every result.
  *
  *   WARDEN_OZ_WASM_DIR=<oz target/wasm32v1-none/release> pnpm demo:allowance -- --testnet
  *
@@ -65,10 +65,14 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
   const fee = Keypair.random();
   const owner = Keypair.random();
   const agentKey = Keypair.random();
+  // A second funded account the owner adds to the allowlist later in the run.
+  const friend = Keypair.random();
 
   print("funding the fee payer with friendbot…");
   const fb = await fetch(`https://friendbot.stellar.org/?addr=${fee.publicKey()}`);
   if (!fb.ok) throw new Error(`friendbot ${fb.status}`);
+  const fb2 = await fetch(`https://friendbot.stellar.org/?addr=${friend.publicKey()}`);
+  if (!fb2.ok) throw new Error(`friendbot ${fb2.status}`);
 
   print("deploying verifier, spending_limit policy and allowance-guard…");
   const verifier = deploy(`${ozDir}/multisig_ed25519_verifier_example.wasm`, fee.secret());
@@ -129,6 +133,7 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
       maxPerTx: "1000000",
       durationLedgers: 17280 * 7,
       rollingCap: { amount: "2500000", periodLedgers: 17280 },
+      payees: [fee.publicKey()],
     });
     print(explainAllowance(spec));
 
@@ -157,14 +162,16 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
     const showRefusal = (r: { ok: false; refusal: { reason: string; code?: number; message?: string } }) =>
       `${r.refusal.reason}${r.refusal.code ? ` (contract error #${r.refusal.code})` : ""}${r.refusal.message ? `: ${r.refusal.message}` : ""}`;
     // `expected` is the refusal reason a correct run produces; a different reason is recorded as unexpected.
-    const pay = async (title: string, amount: string, expected: "permit" | string, a = agent) => {
+    const pay = async (title: string, amount: string, expected: "permit" | string, a = agent, to = payee) => {
       begin(title);
-      const r = await a.pay(payee, amount);
+      const r = await a.pay(to, amount);
       if (r.ok) record(title, expected === "permit" ? "permitted" : "unexpected", `paid ${amount} stroops`, r.hash);
       else record(title, r.refusal.reason === expected ? "refused" : "unexpected", showRefusal(r));
     };
 
     await pay("Agent pays 500000 stroops (within every limit)", "500000", "permit");
+    // Early on purpose: once the daily cap is full, `spending_limit` refuses first and hides the guard.
+    await pay("Agent tries to pay an address that is not on the allowlist", "100000", "payee_not_allowed", agent, friend.publicKey());
     await pay("Agent tries 1500000 (max per transaction is 1000000)", "1500000", "over_max_per_tx");
     await pay("Agent pays 1000000 (at the max)", "1000000", "permit");
     await pay("Agent pays 1000000 (reaches the daily cap of 2500000)", "1000000", "permit");
@@ -212,17 +219,18 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
       [3002],
     );
 
-    begin("Owner raises the limits");
-    const proposal = await raise(ruleId, { maxPerTx: "2000000", rollingCapAmount: "6000000" }, ctx);
+    begin("Owner raises the limits and adds a payee");
+    const proposal = await raise(ruleId, { maxPerTx: "2000000", rollingCapAmount: "6000000", payees: [payee, friend.publicKey()] }, ctx);
     const hashes: string[] = [];
     for (const x of proposal.xdrs) hashes.push(await ownerSubmit(x));
-    record("Owner raises the limits", "done", proposal.summary, hashes.join(","));
+    record("Owner raises the limits and adds a payee", "done", proposal.summary, hashes.join(","));
 
     const raised = createAgent({
-      spec: { ...spec, maxPerTx: "2000000", rollingCap: { amount: "6000000", periodLedgers: 17280 } },
+      spec: { ...spec, maxPerTx: "2000000", rollingCap: { amount: "6000000", periodLedgers: 17280 }, payees: [payee, friend.publicKey()] },
       ctx, signer: signAs(agentKey, ruleId), callbacks, ruleId, validUntil,
     });
     await pay("Agent pays 1500000 again", "1500000", "permit", raised);
+    await pay("Agent pays the newly allowed payee", "100000", "permit", raised, friend.publicKey());
 
     begin("Owner revokes the allowance");
     const rv = await revoke(ruleId, ctx);
@@ -235,7 +243,7 @@ export async function runTestnet(print: (l: string) => void = console.log): Prom
     await receiver.close();
   }
 
-  const ok = results.every((r) => r.outcome !== "unexpected") && results.length === 13;
+  const ok = results.every((r) => r.outcome !== "unexpected") && results.length === 15;
   Object.assign(run, { finishedAt: new Date().toISOString(), ok, results });
   const file = resolve(HERE, "testnet-run.json");
   mkdirSync(dirname(file), { recursive: true });

@@ -19,6 +19,7 @@ const specShape = {
   durationLedgers: z.number().int().positive().describe("How long the grant lasts, in ledgers (17280 per day)"),
   dailyCap: z.string().optional().describe("Optional cap over a rolling day"),
   startLedger: z.number().int().nonnegative().optional(),
+  payees: z.array(z.string()).optional().describe("Optional: the agent may only pay these addresses (G or C, at most 20)"),
 };
 
 type SpecInput = {
@@ -30,6 +31,7 @@ type SpecInput = {
   durationLedgers: number;
   dailyCap?: string;
   startLedger?: number;
+  payees?: string[];
 };
 
 function toSpec(i: SpecInput): AllowanceSpec {
@@ -41,6 +43,7 @@ function toSpec(i: SpecInput): AllowanceSpec {
     durationLedgers: i.durationLedgers,
     ...(i.dailyCap ? { rollingCap: { amount: i.dailyCap, periodLedgers: 17280 } } : {}),
     ...(i.startLedger !== undefined ? { startLedger: i.startLedger } : {}),
+    ...(i.payees ? { payees: i.payees } : {}),
   });
 }
 
@@ -99,15 +102,17 @@ export function registerAllowTools(server: McpServer, ctxFor: (account: string) 
         ruleId: z.number().int().nonnegative(),
         maxPerTx: z.string().optional(),
         dailyCap: z.string().optional(),
+        payees: z.array(z.string()).optional().describe("Replace the allowlist. An empty list removes the restriction."),
       },
     },
-    async ({ account, ruleId, maxPerTx, dailyCap }) => {
+    async ({ account, ruleId, maxPerTx, dailyCap, payees }) => {
       try {
         const p = await raise(
           ruleId,
           {
             ...(maxPerTx ? { maxPerTx } : {}),
             ...(dailyCap ? { rollingCapAmount: dailyCap } : {}),
+            ...(payees ? { payees } : {}),
           },
           ctxFor(account),
         );

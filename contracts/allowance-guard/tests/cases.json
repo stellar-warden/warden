@@ -12,7 +12,11 @@
       "amount": "250",
       "periodLedgers": 100
     },
-    "startLedger": 900
+    "startLedger": 900,
+    "payees": [
+      "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "CEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+    ]
   },
   "cases": [
     {
@@ -21,7 +25,8 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "100",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -36,7 +41,8 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "0",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -51,7 +57,8 @@
         "ledger": 1000500,
         "fn": "transfer",
         "amount": "100",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -66,7 +73,8 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "101",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -81,7 +89,8 @@
         "ledger": 1000000,
         "fn": "approve",
         "amount": "100",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -96,7 +105,8 @@
         "ledger": 1000000,
         "fn": "transfer_from",
         "amount": "100",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -111,7 +121,8 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "100",
-        "signer": "intruder"
+        "signer": "intruder",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -126,7 +137,8 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "100",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -141,7 +153,8 @@
         "ledger": 1000501,
         "fn": "transfer",
         "amount": "100",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -156,7 +169,8 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "-1",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -171,7 +185,8 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "1",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [
@@ -191,7 +206,8 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "1",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [
@@ -211,7 +227,8 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "100",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [
@@ -226,12 +243,76 @@
       "expect": "permit"
     },
     {
+      "name": "payee_not_allowed",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "payee_not_allowed"
+    },
+    {
+      "name": "payee_not_allowed_when_missing",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "payee_not_allowed"
+    },
+    {
+      "name": "permit_second_payee",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "permit_zero_amount_to_unlisted_payee",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "0",
+        "signer": "agent-1",
+        "to": "CFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "permit"
+    },
+    {
       "name": "not_yet_valid",
       "attempt": {
         "ledger": 899,
         "fn": "transfer",
         "amount": "100",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],
@@ -246,7 +327,8 @@
         "ledger": 900,
         "fn": "transfer",
         "amount": "100",
-        "signer": "agent-1"
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
       },
       "state": {
         "spent": [],

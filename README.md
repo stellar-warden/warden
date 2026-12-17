@@ -56,7 +56,7 @@ pnpm demo:allowance                                            # offline, ten st
 cargo test --manifest-path contracts/allowance-guard/Cargo.toml  # contract tests + differential test
 ```
 
-- `contracts/allowance-guard` — an OpenZeppelin v0.8 policy for max per transaction and start ledger. The rolling cap reuses OZ's own `spending_limit`.
+- `contracts/allowance-guard` — an OpenZeppelin v0.8 policy for max per transaction, start ledger and an optional payee allowlist. The rolling cap reuses OZ's own `spending_limit`.
 - `packages/allowance` — `grant`, `raise`, `revoke`, `status` build unsigned transactions for the owner; `createAgent().pay()` simulates first and turns a refusal into a typed result plus a callback; a watcher and webhook/console sinks turn on-chain events into soft-limit and revoke callbacks.
 - `warden allow grant|raise|revoke|status` and the `allow_*` MCP tools. Nothing here signs for the owner.
 
@@ -76,7 +76,7 @@ packages/allowance    agent allowance: grant/raise/revoke, agent.pay with callba
 contracts/policy-core         audited-once primitives: rolling counters, typed arg accessors
 contracts/smart-account-lite  reference custom account: __check_auth over compact rules (arg matches + rolling cap)
 contracts/fixtures            mock SEP-41 token + Blend-shaped pool for walkthroughs
-contracts/allowance-guard     OZ v0.8 policy: max per tx, start ledger (own cargo workspace, soroban-sdk 28)
+contracts/allowance-guard     OZ v0.8 policy: max per tx, start ledger, optional payee allowlist (own cargo workspace, soroban-sdk 28)
 examples/allowance            offline demo of the allowance flow
 examples/blend-yield-claim    full offline pipeline run (CI: `differential` job)
 ```

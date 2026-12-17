@@ -1,12 +1,12 @@
 {
   "network": "testnet",
   "rpc": "https://soroban-testnet.stellar.org",
-  "startedAt": "2026-12-17T14:18:01.142Z",
+  "startedAt": "2026-12-17T15:49:46.126Z",
   "contracts": {
-    "account": "CCI7GADEVUNDTI5SOAI7N2GZ5MTMCFKVUVIESU4GZZDAUUS2YYXV7K67",
-    "verifier": "CBNGXGIWR4LZ422UOHEKT5MQYPW6GHWJNBJVOPVOJMLZ4MQ5PI32IIRH",
-    "spendingLimit": "CD5LZAZNBW45I3RGKFJSADAA2SYMMTUAOUE5BC2KF2DAFLSQL4EZ4WSV",
-    "guard": "CBURZY6AE5QANVDMAMNTK6X4ATVSN7ELCK2A6JYT7KZTED6NSRI7CFQ6",
+    "account": "CACSBGTY2KA6SIVF3HQT3MURW6WCFDORSDWHD3KRTJHXT6TD6ITVADDV",
+    "verifier": "CA6YNWCZHXSNQLKXCAZMHLNYKM3E2Y6EOS4COJ6OI6WTVTZGOTZRCZ6T",
+    "spendingLimit": "CB5NWLL7DYQRPGCVACGYX26SWT6CHZCY4LWZKZZYDOLVKV4UAUO5NOK5",
+    "guard": "CAECXGRCGEQMHE2PNKAGTQTMWWTJMXEM6532BSV44AWJPJED26KWA7ZK",
     "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
   },
   "ownerRuleId": 0,
@@ -21,94 +21,111 @@
       "signatureVerified": true
     },
     {
+      "type": "limit_reached",
+      "signatureVerified": true
+    },
+    {
       "type": "revoked",
       "signatureVerified": true
     }
   ],
-  "finishedAt": "2026-12-17T14:20:12.920Z",
+  "finishedAt": "2026-12-17T15:51:52.786Z",
   "ok": true,
   "results": [
     {
       "n": 1,
       "title": "Owner grants the agent an allowance",
       "outcome": "done",
-      "detail": "rule 1, valid until ledger 6419657",
-      "hash": "43cdcc41a5eac2604df7881999c9abd423ed800e455f18a2d4c46da1d8e8017e"
+      "detail": "rule 1, valid until ledger 6420758",
+      "hash": "bad7a461bef57bd780bae002adb9ecfd18ecb5f7ea36ce42b2880ba9b3f10776"
     },
     {
       "n": 2,
       "title": "Agent pays 500000 stroops (within every limit)",
       "outcome": "permitted",
       "detail": "paid 500000 stroops",
-      "hash": "9b02859489003a3f9b961a5e94d5604e6f22bedf80bcca428b708d55bc2f2cb1"
+      "hash": "e22c64c57357b0e26d93b093440869cf94aea09e5083ef0b96e87dfbbad0bd37"
     },
     {
       "n": 3,
+      "title": "Agent tries to pay an address that is not on the allowlist",
+      "outcome": "refused",
+      "detail": "payee_not_allowed (contract error #4308)"
+    },
+    {
+      "n": 4,
       "title": "Agent tries 1500000 (max per transaction is 1000000)",
       "outcome": "refused",
       "detail": "over_max_per_tx (contract error #4303)"
     },
     {
-      "n": 4,
+      "n": 5,
       "title": "Agent pays 1000000 (at the max)",
       "outcome": "permitted",
       "detail": "paid 1000000 stroops",
-      "hash": "64ff7b2c26ef9cd81b16f0b72afdb283d1f4bea217f147e00f44e754a9b96f13"
-    },
-    {
-      "n": 5,
-      "title": "Agent pays 1000000 (reaches the daily cap of 2500000)",
-      "outcome": "permitted",
-      "detail": "paid 1000000 stroops",
-      "hash": "c4236479a00ffcec62feceb5cc542ac604f698c7e22939e48d7ff9d0be3b967b"
+      "hash": "e8ee32be0c29b9b85704c0c4aa8e9490bf6435461d3d5fb702cd10c4ea872e2b"
     },
     {
       "n": 6,
+      "title": "Agent pays 1000000 (reaches the daily cap of 2500000)",
+      "outcome": "permitted",
+      "detail": "paid 1000000 stroops",
+      "hash": "7bff4557c6249b32f1b0ae9cd16e7ff9f7cbf01660a38bc6c0484f130ac61683"
+    },
+    {
+      "n": 7,
       "title": "Agent tries 1 more stroop over the daily cap",
       "outcome": "refused",
       "detail": "over_rolling_cap (contract error #3221)"
     },
     {
-      "n": 7,
+      "n": 8,
       "title": "Agent calls approve on the token to give itself spending power",
       "outcome": "refused",
       "detail": "wrong_function (contract error #4306)"
     },
     {
-      "n": 8,
+      "n": 9,
       "title": "Agent calls remove_context_rule on the account, using its own rule",
       "outcome": "refused",
-      "detail": "unknown (contract error #3002): HostError: Error(Auth, InvalidAction)\n  -… \"fn_call\" <bytes> \"remove_context_rule\" 0\n  CCI7GA… \"fn_call\" <bytes> \"__check_auth\" [<bytes>,{\"context_rule_ids\":[1],\"signers\":{\"External,CBNGXGIWR4LZ422UOHEKT5MQYPW6GHWJNBJVOPVOJMLZ4MQ5PI32IIRH,�\\u000f�ӆ�F�J�\\u001cF���L�>�\\u0000p��~������[W\":<bytes>}},[[\"Contract\",{\"args\":[0],\"contract\":\"CCI7GADEVUNDTI5SOAI7N2GZ5MTMCFKVUVIESU4GZZDAUUS2YYXV7K67\",\"fn_name\":\"remove_context_rule\"}]]]\n  CCI7GA… \"error\" {\"type\":\"contract\",\"code\":3002} [\"failing with contract error\",3002]\n  CCI7GA… \"error\" {\"type\":\"contract\",\"code\":3002} \"escalating error to VM trap from failed host function call: fail_with_error\"\n  CCI7GA… \"log\" [\"VM call trapped with HostError\",\"__check_auth\",{\"type\":\"contract\",\"code\":3002}]\n  CCI7GA… \"error\" {\"type\":\"system\",\"code\":6,\"value\":\"scecInvalidAction\"} [\"failed account authentication with error\",\"CCI7GADEVUNDTI5SOAI7N2GZ5MTMCFKVUVIESU4GZZDAUUS2YYXV7K67\",{\"type\":\"contract\",\"code\":3002}]\n  CCI7GA… \"error\" {\"type\":\"system\",\"code\":6,\"value\":\"scecInvalidAction\"} \"escalating error to VM trap from failed host function call: require_auth\"\n  CCI7GA… \"log\" [\"VM call trapped with HostError\",\"remove_context_rule\",{\"type\":\"system\",\"code\":6,\"val"
-    },
-    {
-      "n": 9,
-      "title": "Agent tries to use the owner's Default rule",
-      "outcome": "refused",
-      "detail": "unknown (contract error #3002): HostError: Error(Auth, InvalidAction)\n  -… \"fn_call\" <bytes> \"remove_context_rule\" 0\n  CCI7GA… \"fn_call\" <bytes> \"__check_auth\" [<bytes>,{\"context_rule_ids\":[0],\"signers\":{\"External,CBNGXGIWR4LZ422UOHEKT5MQYPW6GHWJNBJVOPVOJMLZ4MQ5PI32IIRH,�\\u000f�ӆ�F�J�\\u001cF���L�>�\\u0000p��~������[W\":<bytes>}},[[\"Contract\",{\"args\":[0],\"contract\":\"CCI7GADEVUNDTI5SOAI7N2GZ5MTMCFKVUVIESU4GZZDAUUS2YYXV7K67\",\"fn_name\":\"remove_context_rule\"}]]]\n  CCI7GA… \"error\" {\"type\":\"contract\",\"code\":3002} [\"failing with contract error\",3002]\n  CCI7GA… \"error\" {\"type\":\"contract\",\"code\":3002} \"escalating error to VM trap from failed host function call: fail_with_error\"\n  CCI7GA… \"log\" [\"VM call trapped with HostError\",\"__check_auth\",{\"type\":\"contract\",\"code\":3002}]\n  CCI7GA… \"error\" {\"type\":\"system\",\"code\":6,\"value\":\"scecInvalidAction\"} [\"failed account authentication with error\",\"CCI7GADEVUNDTI5SOAI7N2GZ5MTMCFKVUVIESU4GZZDAUUS2YYXV7K67\",{\"type\":\"contract\",\"code\":3002}]\n  CCI7GA… \"error\" {\"type\":\"system\",\"code\":6,\"value\":\"scecInvalidAction\"} \"escalating error to VM trap from failed host function call: require_auth\"\n  CCI7GA… \"log\" [\"VM call trapped with HostError\",\"remove_context_rule\",{\"type\":\"system\",\"code\":6,\"val"
+      "detail": "unknown (contract error #3002): HostError: Error(Auth, InvalidAction)\n  -… \"fn_call\" <bytes> \"remove_context_rule\" 0\n  CACSBG… \"fn_call\" <bytes> \"__check_auth\" [<bytes>,{\"context_rule_ids\":[1],\"signers\":{\"External,CA6YNWCZHXSNQLKXCAZMHLNYKM3E2Y6EOS4COJ6OI6WTVTZGOTZRCZ6T,^nT�ѓ`S��%c\\u000b�o�R�ЄV^}d���+\\f9�\":<bytes>}},[[\"Contract\",{\"args\":[0],\"contract\":\"CACSBGTY2KA6SIVF3HQT3MURW6WCFDORSDWHD3KRTJHXT6TD6ITVADDV\",\"fn_name\":\"remove_context_rule\"}]]]\n  CACSBG… \"error\" {\"type\":\"contract\",\"code\":3002} [\"failing with contract error\",3002]\n  CACSBG… \"error\" {\"type\":\"contract\",\"code\":3002} \"escalating error to VM trap from failed host function call: fail_with_error\"\n  CACSBG… \"log\" [\"VM call trapped with HostError\",\"__check_auth\",{\"type\":\"contract\",\"code\":3002}]\n  CACSBG… \"error\" {\"type\":\"system\",\"code\":6,\"value\":\"scecInvalidAction\"} [\"failed account authentication with error\",\"CACSBGTY2KA6SIVF3HQT3MURW6WCFDORSDWHD3KRTJHXT6TD6ITVADDV\",{\"type\":\"contract\",\"code\":3002}]\n  CACSBG… \"error\" {\"type\":\"system\",\"code\":6,\"value\":\"scecInvalidAction\"} \"escalating error to VM trap from failed host function call: require_auth\"\n  CACSBG… \"log\" [\"VM call trapped with HostError\",\"remove_context_rule\",{\"type\":\"system\",\"code\":6,\"value\":\"scecI"
     },
     {
       "n": 10,
-      "title": "Owner raises the limits",
-      "outcome": "done",
-      "detail": "Owner signs 2 change(s) on rule 1: rolling cap to 6000000, max per transaction to 2000000. Submit them in order.",
-      "hash": "127817048361a819689772f50d3e2cc6a661a491ea1b66fc25dd23cdcf86e872,03c39982b88db09c82b96501ff16c5bd4bd92f99f0e2f536de85222b8b0af4f6"
+      "title": "Agent tries to use the owner's Default rule",
+      "outcome": "refused",
+      "detail": "unknown (contract error #3002): HostError: Error(Auth, InvalidAction)\n  -… \"fn_call\" <bytes> \"remove_context_rule\" 0\n  CACSBG… \"fn_call\" <bytes> \"__check_auth\" [<bytes>,{\"context_rule_ids\":[0],\"signers\":{\"External,CA6YNWCZHXSNQLKXCAZMHLNYKM3E2Y6EOS4COJ6OI6WTVTZGOTZRCZ6T,^nT�ѓ`S��%c\\u000b�o�R�ЄV^}d���+\\f9�\":<bytes>}},[[\"Contract\",{\"args\":[0],\"contract\":\"CACSBGTY2KA6SIVF3HQT3MURW6WCFDORSDWHD3KRTJHXT6TD6ITVADDV\",\"fn_name\":\"remove_context_rule\"}]]]\n  CACSBG… \"error\" {\"type\":\"contract\",\"code\":3002} [\"failing with contract error\",3002]\n  CACSBG… \"error\" {\"type\":\"contract\",\"code\":3002} \"escalating error to VM trap from failed host function call: fail_with_error\"\n  CACSBG… \"log\" [\"VM call trapped with HostError\",\"__check_auth\",{\"type\":\"contract\",\"code\":3002}]\n  CACSBG… \"error\" {\"type\":\"system\",\"code\":6,\"value\":\"scecInvalidAction\"} [\"failed account authentication with error\",\"CACSBGTY2KA6SIVF3HQT3MURW6WCFDORSDWHD3KRTJHXT6TD6ITVADDV\",{\"type\":\"contract\",\"code\":3002}]\n  CACSBG… \"error\" {\"type\":\"system\",\"code\":6,\"value\":\"scecInvalidAction\"} \"escalating error to VM trap from failed host function call: require_auth\"\n  CACSBG… \"log\" [\"VM call trapped with HostError\",\"remove_context_rule\",{\"type\":\"system\",\"code\":6,\"value\":\"scecI"
     },
     {
       "n": 11,
-      "title": "Agent pays 1500000 again",
-      "outcome": "permitted",
-      "detail": "paid 1500000 stroops",
-      "hash": "1fc953e8d2dcb202eca8cf59a3fa5fdf3f20700d235142d7c1af7572244c02ed"
+      "title": "Owner raises the limits and adds a payee",
+      "outcome": "done",
+      "detail": "Owner signs 2 change(s) on rule 1: rolling cap to 6000000, max per transaction to 2000000, allowed payees to 2 address(es). Submit them in order.",
+      "hash": "30e5b3e007e1381746abfbe31dd36abbdd0e034aa4a34f5931a119dd99e294ee,15584ffcb3675871b03d8cb160388ec5cfe916393ce0a5c290f504243e3c1f04"
     },
     {
       "n": 12,
-      "title": "Owner revokes the allowance",
-      "outcome": "done",
-      "detail": "rule removed",
-      "hash": "0037629bc6e07d3556890533d6e2181936c0df9918f5a3e5427e115853bf2176"
+      "title": "Agent pays 1500000 again",
+      "outcome": "permitted",
+      "detail": "paid 1500000 stroops",
+      "hash": "0216a22394728deec35f18507df32457d497b54787cd79659504f893d17433d2"
     },
     {
       "n": 13,
+      "title": "Agent pays the newly allowed payee",
+      "outcome": "permitted",
+      "detail": "paid 100000 stroops",
+      "hash": "4ea65fb9f987ee9ce8f8cb76b18cbdd7307482226c238332e0656839dc694dac"
+    },
+    {
+      "n": 14,
+      "title": "Owner revokes the allowance",
+      "outcome": "done",
+      "detail": "rule removed",
+      "hash": "68e73187c0e5138b212a102d044eb03d85928e72005801f3eb65341bf8db481f"
+    },
+    {
+      "n": 15,
       "title": "Agent tries to pay after revocation",
       "outcome": "refused",
       "detail": "revoked (contract error #3000)"

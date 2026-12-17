@@ -2,7 +2,7 @@
 //! # allowance-guard
 //!
 //! An OpenZeppelin v0.8 `Policy` for Warden Allowance. It adds what the stock
-//! `spending_limit` policy lacks: a per-transaction maximum and a start ledger.
+//! `spending_limit` policy lacks: a per-transaction maximum, a start ledger and an optional payee allowlist.
 //! Attach it to a `CallContract(token)` context rule next to the agent's signer
 //! and `spending_limit`.
 //!
@@ -26,6 +26,8 @@ use stellar_accounts::{
 #[cfg(test)]
 mod test;
 
+/// Longest payee allowlist. `enforce` scans it linearly on every transfer.
+pub const MAX_PAYEES: u32 = 20;
 const DAY_IN_LEDGERS: u32 = 17280;
 const EXTEND_AMOUNT: u32 = 30 * DAY_IN_LEDGERS;
 const TTL_THRESHOLD: u32 = EXTEND_AMOUNT - DAY_IN_LEDGERS;
@@ -37,6 +39,8 @@ pub struct GuardParams {
     pub max_per_tx: i128,
     /// Transfers are refused while the ledger sequence is below this.
     pub valid_from_ledger: u32,
+    /// If not empty, `transfer` may only pay one of these addresses. Empty means any payee.
+    pub payees: Vec<Address>,
 }
 
 #[contracttype]
@@ -57,6 +61,7 @@ pub enum GuardError {
     // 4305 was BelowBalanceFloor. Retired: the token balance cannot be read during its own transfer.
     NotAllowed = 4306,
     NegativeAmount = 4307,
+    PayeeNotAllowed = 4308,
 }
 
 #[contractevent]
@@ -88,7 +93,7 @@ pub struct GuardUninstalled {
 }
 
 fn validate(e: &Env, p: &GuardParams) {
-    if p.max_per_tx <= 0 {
+    if p.max_per_tx <= 0 || p.payees.len() > MAX_PAYEES {
         panic_with_error!(e, GuardError::InvalidParams)
     }
 }
@@ -154,6 +159,16 @@ impl Policy for AllowanceGuard {
         }
         if e.ledger().sequence() < params.valid_from_ledger {
             panic_with_error!(e, GuardError::NotYetValid)
+        }
+        if !params.payees.is_empty() {
+            // The payee is the transfer's second argument. An unreadable one is refused.
+            let to = match args.get(1).and_then(|v| Address::try_from_val(e, &v).ok()) {
+                Some(a) => a,
+                None => panic_with_error!(e, GuardError::NotAllowed),
+            };
+            if !params.payees.contains(&to) {
+                panic_with_error!(e, GuardError::PayeeNotAllowed)
+            }
         }
         if amount > params.max_per_tx {
             panic_with_error!(e, GuardError::OverMaxPerTx)

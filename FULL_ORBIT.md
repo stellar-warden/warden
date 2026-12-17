@@ -12,12 +12,12 @@ with a ready-to-sign raise proposal.
 
 | Claim | Check |
 |---|---|
-| A new contract adds max per transaction and start ledger, and refuses `approve`, `transfer_from` and anything but `transfer` on the rule's token | `contracts/allowance-guard/src/test.rs`: `permits_transfer_at_max_per_tx`, `refuses_one_over_max_per_tx`, `refuses_approve_on_same_token`, `refuses_transfer_from`, `refuses_before_valid_from` |
+| A new contract adds max per transaction, start ledger and an optional payee allowlist (at most 20), and refuses `approve`, `transfer_from` and anything but `transfer` on the rule's token | `contracts/allowance-guard/src/test.rs`: `permits_transfer_at_max_per_tx`, `refuses_one_over_max_per_tx`, `refuses_approve_on_same_token`, `refuses_transfer_from`, `refuses_before_valid_from`, `allowlist_refuses_an_unlisted_payee`, `allowlist_permits_a_listed_payee`, `empty_allowlist_permits_any_payee`, `allowlist_at_the_cap_is_accepted_and_one_over_is_refused` (a mutation that disabled the payee check made three of them fail) |
 | Only the owner's account can change the limits; the agent cannot widen them | `set_params_requires_account_auth`, `enforce_requires_account_auth` (a mutation that removed the check made the first one fail) |
 | No arithmetic overflow on huge amounts | `huge_amount_is_refused_not_overflowed` |
 | A TypeScript reference evaluator agrees with the real contracts (OZ `spending_limit` + `allowance-guard`) | `contracts/allowance-guard/tests/differential.rs`; a mutation of `>` to `>=` on the max check made `permit_at_limit` fail |
 | `cases.json` is generated, not hand-written | `pnpm gen:allowance-cases`; test `cases_file_is_current` |
-| On a real OZ v0.8 account on testnet, the agent's Ed25519 key pays inside its limits, is refused above the per-transaction max (4303) and above the rolling cap (3221), cannot `approve` on the token (4306), cannot call `remove_context_rule` with its own rule or the owner's Default rule (3002), the owner raises the limits and the agent can then pay more, and after the owner revokes the agent is refused (3000) | `examples/allowance/testnet-run.json` (13 steps, `ok: true`, contract ids and transaction hashes inside); `pnpm demo:allowance -- --testnet` repeats it |
+| On a real OZ v0.8 account on testnet, the agent's Ed25519 key pays inside its limits, is refused when paying an address that is not on the allowlist (4308), above the per-transaction max (4303) and above the rolling cap (3221), cannot `approve` on the token (4306), cannot call `remove_context_rule` with its own rule or the owner's Default rule (3002), the owner raises the limits and adds a payee in one signed change and the agent can then pay more and pay the new payee, and after the owner revokes the agent is refused (3000) | `examples/allowance/testnet-run.json` (15 steps, `ok: true`, contract ids and transaction hashes inside); `pnpm demo:allowance -- --testnet` repeats it |
 | The SDK maps contract errors to typed refusals and callbacks; a throwing, rejecting or hanging callback never breaks `pay` | `packages/allowance/src/__tests__/allowance.test.ts`: `mapContractError_table`, `callback_that_throws_does_not_break_pay`, `callback_that_hangs_is_abandoned_after_5s` |
 | Grant builds one rule scoped to the token with the agent as an External signer and both policies | `grant_builds_add_context_rule_with_both_policies` |
 | Limits come from a recorded flow plus headroom | `infer_adds_headroom_and_requires_duration` |
@@ -36,7 +36,7 @@ with a ready-to-sign raise proposal.
   floor would need to live in the account or be checked by the SDK before submitting (advisory only).
 - **The watcher was checked once, after the fact.** The three webhooks in the run came from the SDK seeing
   refusals in simulation, not from the watcher. Afterwards `examples/allowance/check-events.ts` read the run's
-  events from testnet RPC: `rpcEventSource` decoded all 6 (three `spending_limit_enforced`, one
+  events from testnet RPC: `rpcEventSource` decoded all 7 (five `spending_limit_enforced`, one
   `spending_limit_changed`, one `context_rule_removed`, with the right totals) and `createWatcher` raised
   one soft-limit and one revoke callback, as expected. It has not run as a long-lived poller, and public RPC
   keeps events only for a short window, so that script works only soon after a run.
@@ -56,8 +56,12 @@ with a ready-to-sign raise proposal.
   removed, and added tests for what I found missing (above). The Trail of Bits `rust-review` workflow was not
   run: it is a many-agent pass built for application Rust, and its own scope note sends smart contracts
   elsewhere. There is no external audit.
-- **The recipient is not restricted.** The guard caps amounts and the function, not who gets paid. An agent
-  inside its limits can send to any address. A payee allowlist would be a new policy parameter; it is not built.
+- **The payee allowlist is optional.** With no list the guard caps amounts and the function, not who gets paid,
+  so an agent inside its limits can send to any address. With a list (at most 20; set by `payees` on the grant)
+  any other payee is refused (4308), except a zero-amount transfer, which moves nothing. The list is replaced as
+  a whole by `raise`; an empty list removes the restriction. When the agent is refused for a payee the SDK
+  fires `onLimitReached` but offers no raise proposal, so the agent cannot nominate its own payee. The
+  allowlist is tested on testnet with a Stellar account as payee; a contract-address payee is only unit tested.
 - **Revoke depends on `uninstall` succeeding.** Removing the rule calls the guard's `uninstall`, which
   refuses if the guard has no params for that rule. Params are written at install and their TTL is extended on
   every use, but a long-idle grant could need its storage restored before the owner can revoke.
