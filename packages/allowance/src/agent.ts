@@ -28,7 +28,7 @@ export interface AgentOptions {
 }
 
 /** Run a developer callback without letting it throw, reject or hang the payment. */
-async function safeCall<E>(fn: ((e: E) => void | Promise<void>) | undefined, event: E): Promise<void> {
+export async function safeCall<E>(fn: ((e: E) => void | Promise<void>) | undefined, event: E): Promise<void> {
   if (!fn) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
