@@ -48,9 +48,15 @@ with a ready-to-sign raise proposal.
   agent calling an admin function). The SDK reports it as `unknown` and does not guess.
 - **Callbacks are developer experience, not enforcement.** Enforcement is on-chain. A raw submission by the
   agent is refused on-chain but fires no callback, because a rejected call's events are discarded.
-- **Security review was manual.** I read `allowance-guard` line by line and added tests for what I found
-  missing (above). The planned pass with the Trail of Bits review skills was not run, and there is no
-  external audit.
+- **Security review was manual.** I read `allowance-guard` line by line, again after the balance floor was
+  removed, and added tests for what I found missing (above). The Trail of Bits `rust-review` workflow was not
+  run: it is a many-agent pass built for application Rust, and its own scope note sends smart contracts
+  elsewhere. There is no external audit.
+- **The recipient is not restricted.** The guard caps amounts and the function, not who gets paid. An agent
+  inside its limits can send to any address. A payee allowlist would be a new policy parameter; it is not built.
+- **Revoke depends on `uninstall` succeeding.** Removing the rule calls the guard's `uninstall`, which
+  refuses if the guard has no params for that rule. Params are written at install and their TTL is extended on
+  every use, but a long-idle grant could need its storage restored before the owner can revoke.
 - `warden allow --submit` is intentionally not implemented: the CLI never signs for the owner. It prints
   unsigned XDR. The testnet script signs as a throwaway owner key to prove the flow.
 - `rpcChain` ran live in the testnet run (reads, simulation, submit). `rpcEventSource` has only run against stubs.
