@@ -16,9 +16,6 @@ const ContractKey = z
 /** Positive i128 as a decimal string. */
 const PositiveI128 = z.string().regex(/^[1-9]\d{0,38}$/, "expected a positive i128 as decimal string");
 
-/** Non-negative i128 as a decimal string. */
-const NonNegativeI128 = z.string().regex(/^(0|[1-9]\d{0,38})$/, "expected a non-negative i128 as decimal string");
-
 const Ledgers = z.number().int().positive();
 
 export const AllowanceSpecSchema = z
@@ -34,7 +31,6 @@ export const AllowanceSpecSchema = z
     maxPerTx: PositiveI128,
     durationLedgers: Ledgers,
     rollingCap: z.object({ amount: PositiveI128, periodLedgers: Ledgers }).strict().optional(),
-    balanceFloor: NonNegativeI128.optional(),
     startLedger: z.number().int().nonnegative().optional(),
   })
   .strict();

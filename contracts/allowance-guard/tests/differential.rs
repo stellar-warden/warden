@@ -7,7 +7,6 @@ use soroban_sdk::{
     auth::{Context, ContractContext},
     contract, contractimpl,
     testutils::{Address as _, Ledger},
-    token::StellarAssetClient,
     Address, Env, IntoVal, String as SString, Symbol, Val, Vec,
 };
 use stellar_accounts::{
@@ -48,7 +47,6 @@ fn map_code(code: u32) -> &'static str {
         3223 | 4306 => "wrong_function",
         4303 => "over_max_per_tx",
         4304 => "not_yet_valid",
-        4305 => "below_floor",
         other => panic!("unmapped contract error {other}"),
     }
 }
@@ -60,7 +58,6 @@ fn contracts_agree_with_the_reference_evaluator() {
     let spec = &file["spec"];
     let max = i128_of(&spec["maxPerTx"]);
     let cap = spec.get("rollingCap").map(|c| (i128_of(&c["amount"]), c["periodLedgers"].as_u64().unwrap() as u32));
-    let floor = spec.get("balanceFloor").map(i128_of).unwrap_or(0);
     let start = spec.get("startLedger").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
 
     let mut checked = 0;
@@ -100,7 +97,7 @@ fn contracts_agree_with_the_reference_evaluator() {
         let mut signers = Vec::new(&e);
         signers.push_back(Signer::Delegated(Address::generate(&e)));
 
-        guard.install(&GuardParams { max_per_tx: max, valid_from_ledger: start, min_balance_after: floor }, &rule, &account);
+        guard.install(&GuardParams { max_per_tx: max, valid_from_ledger: start }, &rule, &account);
         let limit = SpendingLimitPolicyClient::new(&e, &limit_id);
         if let Some((amount, period)) = cap {
             limit.install(&SpendingLimitAccountParams { spending_limit: amount, period_ledgers: period }, &rule, &account);
@@ -121,10 +118,6 @@ fn contracts_agree_with_the_reference_evaluator() {
         }
 
         let a = &case["attempt"];
-        let balance = i128_of(&a["balance"]);
-        if balance > 0 {
-            StellarAssetClient::new(&e, &token).mint(&account, &balance);
-        }
         e.ledger().with_mut(|li| li.sequence_number = a["ledger"].as_u64().unwrap() as u32);
         let context = ctx(a["fn"].as_str().unwrap(), i128_of(&a["amount"]));
 
@@ -145,6 +138,6 @@ fn contracts_agree_with_the_reference_evaluator() {
     }
     let total = file["cases"].as_array().unwrap().len();
     assert_eq!(checked + skipped_account_level, total, "every case is either replayed or skipped");
-    assert!(checked >= 14, "only {checked} cases were checked");
+    assert!(checked >= 12, "only {checked} cases were checked");
     assert_eq!(skipped_account_level, 3, "expected revoked, expired, wrong_signer to be the only skips");
 }

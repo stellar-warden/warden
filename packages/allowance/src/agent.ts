@@ -2,7 +2,7 @@ import { scValToNative } from "@stellar/stellar-sdk";
 import type { AllowanceSpec } from "@stellar-warden/core";
 import type { AgentSigner, Ctx } from "./chain.js";
 import { addr, i128, u32 } from "./encode.js";
-import { parseContractCode, mapContractError, type Refusal } from "./errors.js";
+import { parseContractCode, refusalFromError, type Refusal } from "./errors.js";
 import { raise, type RaiseProposal } from "./grant.js";
 
 const CALLBACK_TIMEOUT_MS = 5_000;
@@ -45,7 +45,7 @@ export async function safeCall<E>(fn: ((e: E) => void | Promise<void>) | undefin
   }
 }
 
-const LIMIT_REASONS = new Set(["over_max_per_tx", "over_rolling_cap", "history_full", "below_floor"]);
+const LIMIT_REASONS = new Set(["over_max_per_tx", "over_rolling_cap", "history_full"]);
 
 /**
  * An agent's payment surface. `pay` builds the transfer, has the agent sign, then simulates BEFORE
@@ -77,7 +77,7 @@ export function createAgent(opts: AgentOptions): { pay(to: string, amount: strin
   async function refuse(err: unknown, attempted: string): Promise<PayResult> {
     const text = err instanceof Error ? err.message : String(err);
     const code = parseContractCode(text);
-    let refusal: Refusal = code === undefined ? { reason: "unknown" } : { reason: mapContractError(code), code };
+    let refusal: Refusal = refusalFromError(err);
 
     // OZ answers 3002 for both "no rule covers this" and "rule expired": use the ledger clock to tell.
     if (code === 3002 && validUntil !== undefined && (await ctx.chain.latestLedger()) > validUntil) {
@@ -103,8 +103,6 @@ export function createAgent(opts: AgentOptions): { pay(to: string, amount: strin
           const needed = (BigInt(w.spent) + BigInt(attempted)).toString();
           proposal = await raise(ruleId, { rollingCapAmount: needed }, ctx).catch(() => undefined);
         }
-      } else if (refusal.reason === "below_floor") {
-        refusal.limit = spec.balanceFloor;
       }
       await safeCall(callbacks.onLimitReached, { refusal, raise: proposal });
     }

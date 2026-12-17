@@ -45,7 +45,6 @@ const grantArgs = {
   maxPerTx: "100",
   durationLedgers: 120_960,
   dailyCap: "250",
-  balanceFloor: "1000",
 };
 
 const textOf = (r: unknown) => ((r as { content: { text: string }[] }).content[0]?.text ?? "");

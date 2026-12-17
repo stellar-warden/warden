@@ -54,7 +54,6 @@ export async function runAllow(
           maxPerTx: need("max-per-tx"),
           durationLedgers: parseDuration(need("duration")),
           ...(flags["daily-cap"] ? { rollingCap: { amount: flags["daily-cap"], periodLedgers: 17280 } } : {}),
-          ...(flags.floor ? { balanceFloor: flags.floor } : {}),
           ...(flags.start ? { startLedger: Number(flags.start) } : {}),
         });
         const ctx = makeCtx(env, chain, spec.account);
@@ -69,7 +68,6 @@ export async function runAllow(
         const patch: RaisePatch = {
           ...(flags["max-per-tx"] ? { maxPerTx: flags["max-per-tx"] } : {}),
           ...(flags["daily-cap"] ? { rollingCapAmount: flags["daily-cap"] } : {}),
-          ...(flags.floor ? { balanceFloor: flags.floor } : {}),
         };
         const p = await raise(Number(need("rule")), patch, makeCtx(env, chain, need("account")));
         print(p.summary);

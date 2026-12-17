@@ -18,7 +18,6 @@ const specShape = {
   maxPerTx: z.string().describe("Largest single transfer, in the token's smallest unit"),
   durationLedgers: z.number().int().positive().describe("How long the grant lasts, in ledgers (17280 per day)"),
   dailyCap: z.string().optional().describe("Optional cap over a rolling day"),
-  balanceFloor: z.string().optional().describe("Optional: the account balance may not fall below this"),
   startLedger: z.number().int().nonnegative().optional(),
 };
 
@@ -30,7 +29,6 @@ type SpecInput = {
   maxPerTx: string;
   durationLedgers: number;
   dailyCap?: string;
-  balanceFloor?: string;
   startLedger?: number;
 };
 
@@ -42,7 +40,6 @@ function toSpec(i: SpecInput): AllowanceSpec {
     maxPerTx: i.maxPerTx,
     durationLedgers: i.durationLedgers,
     ...(i.dailyCap ? { rollingCap: { amount: i.dailyCap, periodLedgers: 17280 } } : {}),
-    ...(i.balanceFloor ? { balanceFloor: i.balanceFloor } : {}),
     ...(i.startLedger !== undefined ? { startLedger: i.startLedger } : {}),
   });
 }
@@ -102,17 +99,15 @@ export function registerAllowTools(server: McpServer, ctxFor: (account: string) 
         ruleId: z.number().int().nonnegative(),
         maxPerTx: z.string().optional(),
         dailyCap: z.string().optional(),
-        balanceFloor: z.string().optional(),
       },
     },
-    async ({ account, ruleId, maxPerTx, dailyCap, balanceFloor }) => {
+    async ({ account, ruleId, maxPerTx, dailyCap }) => {
       try {
         const p = await raise(
           ruleId,
           {
             ...(maxPerTx ? { maxPerTx } : {}),
             ...(dailyCap ? { rollingCapAmount: dailyCap } : {}),
-            ...(balanceFloor ? { balanceFloor } : {}),
           },
           ctxFor(account),
         );

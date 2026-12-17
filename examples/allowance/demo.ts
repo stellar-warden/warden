@@ -90,7 +90,6 @@ export async function runOfflineDemo(print: (line: string) => void = console.log
       maxPerTx: "100",
       durationLedgers: 17280 * 7,
       rollingCap: { amount: "250", periodLedgers: 17280 },
-      balanceFloor: "1000",
     });
     print(explainAllowance(spec));
     print("");
@@ -186,17 +185,20 @@ export async function runOfflineDemo(print: (line: string) => void = console.log
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   if (process.argv.includes("--testnet")) {
-    console.error(
-      "testnet mode has not been run yet: it needs an OZ v0.8 smart account, the spending_limit policy, allowance-guard and a verifier deployed on testnet.\n" +
-        "See docs/superpowers/plans/2026-12-16-allowance.md Task 0 and examples/allowance/README.md. No testnet-run.json exists until it has run.",
-    );
-    process.exit(2);
-  }
-  runOfflineDemo().then(
-    (steps) => process.exit(steps.length === 10 && steps.every((s) => !s.outcome.startsWith("UNEXPECTED")) ? 0 : 1),
-    (err) => {
+    // Testnet mode deploys contracts and sends transactions with throwaway keys; see testnet.ts.
+    import("./testnet.js").then(({ runTestnet }) =>
+      runTestnet().then((r) => process.exit(r.ok ? 0 : 1)),
+    ).catch((err) => {
       console.error(err instanceof Error ? err.message : err);
       process.exit(1);
-    },
-  );
+    });
+  } else {
+    runOfflineDemo().then(
+      (steps) => process.exit(steps.length === 10 && steps.every((s) => !s.outcome.startsWith("UNEXPECTED")) ? 0 : 1),
+      (err) => {
+        console.error(err instanceof Error ? err.message : err);
+        process.exit(1);
+      },
+    );
+  }
 }

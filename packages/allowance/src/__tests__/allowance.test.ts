@@ -12,7 +12,6 @@ describe("mapContractError", () => {
     expect(mapContractError(3224)).toBe("history_full");
     expect(mapContractError(4303)).toBe("over_max_per_tx");
     expect(mapContractError(4304)).toBe("not_yet_valid");
-    expect(mapContractError(4305)).toBe("below_floor");
     expect(mapContractError(4306)).toBe("wrong_function");
     expect(mapContractError(3223)).toBe("wrong_function");
     expect(mapContractError(3226)).toBe("negative_amount");
@@ -45,7 +44,7 @@ describe("grant", () => {
     const keys = Object.keys(policies).sort();
     expect(keys).toEqual([GUARD, LIMIT].sort());
     expect(policies[LIMIT]).toEqual({ period_ledgers: 100, spending_limit: 250n });
-    expect(policies[GUARD]).toEqual({ max_per_tx: 100n, min_balance_after: 1000n, valid_from_ledger: 0 });
+    expect(policies[GUARD]).toEqual({ max_per_tx: 100n, valid_from_ledger: 0 });
   });
 
   it("grant_without_rolling_cap_installs_only_the_guard", async () => {
@@ -77,8 +76,8 @@ describe("raise and revoke and status", () => {
     chain = new StubChain();
     chain.reads[`${ACCOUNT}:get_context_rule`] = ruleVal;
     chain.reads[`${GUARD}:get_params`] = nativeToScVal(
-      { max_per_tx: 100n, min_balance_after: 1000n, valid_from_ledger: 0 },
-      { type: { max_per_tx: ["symbol", "i128"], min_balance_after: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"] } },
+      { max_per_tx: 100n, valid_from_ledger: 0 },
+      { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"] } },
     );
   });
 
@@ -91,7 +90,7 @@ describe("raise and revoke and status", () => {
     expect(limit!.args[0]).toBe(900n);
     expect(guard!.contract).toBe(GUARD);
     expect(guard!.fn).toBe("set_params");
-    expect(guard!.args[0]).toEqual({ max_per_tx: 400n, min_balance_after: 1000n, valid_from_ledger: 0 });
+    expect(guard!.args[0]).toEqual({ max_per_tx: 400n, valid_from_ledger: 0 });
     expect(p.summary).toMatch(/400/);
     expect(p.summary).toMatch(/900/);
   });
@@ -153,8 +152,8 @@ describe("agent.pay", () => {
     );
     chain.reads[`${ACCOUNT}:get_context_rule`] = nativeToScVal({ id: 7 }, { type: { id: ["symbol", "u32"] } });
     chain.reads[`${GUARD}:get_params`] = nativeToScVal(
-      { max_per_tx: 100n, min_balance_after: 1000n, valid_from_ledger: 0 },
-      { type: { max_per_tx: ["symbol", "i128"], min_balance_after: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"] } },
+      { max_per_tx: 100n, valid_from_ledger: 0 },
+      { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"] } },
     );
   });
 
@@ -195,7 +194,6 @@ describe("agent.pay", () => {
       [3224, "history_full"],
       [4303, "over_max_per_tx"],
       [4304, "not_yet_valid"],
-      [4305, "below_floor"],
       [4306, "wrong_function"],
       [9999, "unknown"],
     ];

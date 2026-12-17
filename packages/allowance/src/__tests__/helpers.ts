@@ -20,7 +20,6 @@ export const spec = (over: Record<string, unknown> = {}): AllowanceSpec =>
     maxPerTx: "100",
     durationLedgers: 500,
     rollingCap: { amount: "250", periodLedgers: 100 },
-    balanceFloor: "1000",
     ...over,
   });
 

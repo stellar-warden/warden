@@ -13,7 +13,6 @@ export interface RaiseProposal {
 
 export interface RaisePatch {
   maxPerTx?: string;
-  balanceFloor?: string;
   /** New rolling cap amount. OZ `spending_limit` cannot change the period, only the amount. */
   rollingCapAmount?: string;
 }
@@ -49,7 +48,6 @@ export async function grant(input: AllowanceSpec, ctx: Ctx): Promise<{ xdr: stri
       ctx.guard,
       struct({
         max_per_tx: i128(spec.maxPerTx),
-        min_balance_after: i128(spec.balanceFloor ?? "0"),
         valid_from_ledger: u32(spec.startLedger ?? 0),
       }),
     ],
@@ -74,43 +72,43 @@ export async function grant(input: AllowanceSpec, ctx: Ctx): Promise<{ xdr: stri
 
 /** Unsigned policy changes that lift the limits. The owner signs; the agent can never widen its own limits. */
 export async function raise(ruleId: number, patch: RaisePatch, ctx: Ctx): Promise<RaiseProposal> {
-  if (patch.maxPerTx === undefined && patch.balanceFloor === undefined && patch.rollingCapAmount === undefined) {
-    throw new Error("nothing to change: pass maxPerTx, balanceFloor or rollingCapAmount");
+  if (patch.maxPerTx === undefined && patch.rollingCapAmount === undefined) {
+    throw new Error("nothing to change: pass maxPerTx or rollingCapAmount");
   }
   const rule = await ctx.chain.read(ctx.account, "get_context_rule", [u32(ruleId)]);
   const xdrs: string[] = [];
   const parts: string[] = [];
 
   if (patch.rollingCapAmount !== undefined) {
-    xdrs.push(await ctx.chain.buildUnsigned(ctx.source, ctx.spendingLimit, "set_spending_limit", [i128(patch.rollingCapAmount), rule, addr(ctx.account)]));
+    xdrs.push(
+      await ctx.chain.buildUnsigned(ctx.source, ctx.spendingLimit, "set_spending_limit", [i128(patch.rollingCapAmount), rule, addr(ctx.account)], {
+        sequenceOffset: xdrs.length,
+      }),
+    );
     parts.push(`rolling cap to ${patch.rollingCapAmount}`);
   }
-  if (patch.maxPerTx !== undefined || patch.balanceFloor !== undefined) {
+  if (patch.maxPerTx !== undefined) {
     const cur = scValToNative(await ctx.chain.read(ctx.guard, "get_params", [u32(ruleId), addr(ctx.account)])) as {
       max_per_tx: bigint;
-      min_balance_after: bigint;
       valid_from_ledger: number;
     };
     const next = {
       max_per_tx: patch.maxPerTx !== undefined ? BigInt(patch.maxPerTx) : cur.max_per_tx,
-      min_balance_after: patch.balanceFloor !== undefined ? BigInt(patch.balanceFloor) : cur.min_balance_after,
       valid_from_ledger: cur.valid_from_ledger,
     };
     xdrs.push(
       await ctx.chain.buildUnsigned(ctx.source, ctx.guard, "set_params", [
         struct({
           max_per_tx: i128(next.max_per_tx),
-          min_balance_after: i128(next.min_balance_after),
           valid_from_ledger: u32(next.valid_from_ledger),
         }),
         rule,
         addr(ctx.account),
-      ]),
+      ], { sequenceOffset: xdrs.length }),
     );
-    if (patch.maxPerTx !== undefined) parts.push(`max per transaction to ${patch.maxPerTx}`);
-    if (patch.balanceFloor !== undefined) parts.push(`balance floor to ${patch.balanceFloor}`);
+    parts.push(`max per transaction to ${patch.maxPerTx}`);
   }
-  return { xdrs, summary: `Owner signs ${xdrs.length} change(s) on rule ${ruleId}: ${parts.join(", ")}.` };
+  return { xdrs, summary: `Owner signs ${xdrs.length} change(s) on rule ${ruleId}: ${parts.join(", ")}.${xdrs.length > 1 ? " Submit them in order." : ""}` };
 }
 
 /** Unsigned `remove_context_rule`. Removing the rule uninstalls both policies and ends the agent's access. */

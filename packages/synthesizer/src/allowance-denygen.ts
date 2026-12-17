@@ -22,7 +22,6 @@ export function canonicalAllowanceSpec(): AllowanceSpec {
     maxPerTx: "100",
     durationLedgers: 500,
     rollingCap: { amount: "250", periodLedgers: 100 },
-    balanceFloor: "1000",
     startLedger: 900,
   });
 }
@@ -36,18 +35,15 @@ export function generateAllowanceCases(spec: AllowanceSpec): AllowanceCase[] {
   const max = BigInt(spec.maxPerTx);
   const cap = spec.rollingCap ? BigInt(spec.rollingCap.amount) : undefined;
   const period = spec.rollingCap?.periodLedgers ?? 0;
-  const floor = spec.balanceFloor !== undefined ? BigInt(spec.balanceFloor) : 0n;
   const start = spec.startLedger ?? 0;
   const grant = Math.max(1_000_000, start);
   const ledger = grant;
   const okAmount = cap !== undefined && cap < max ? cap : max;
-  const rich = (amount: bigint) => (floor + amount + 1000n).toString();
 
   const base = (over: Partial<AllowanceAttempt> = {}): AllowanceAttempt => ({
     ledger,
     fn: "transfer",
     amount: okAmount.toString(),
-    balance: rich(okAmount),
     signer: spec.agentSigner.keyId,
     ...over,
   });
@@ -67,9 +63,9 @@ export function generateAllowanceCases(spec: AllowanceSpec): AllowanceCase[] {
   };
 
   add("permit_at_limit", "permit", base());
-  add("permit_zero_amount", "permit", base({ amount: "0", balance: "0" }));
+  add("permit_zero_amount", "permit", base({ amount: "0" }));
   add("permit_at_valid_until", "permit", base({ ledger: grant + spec.durationLedgers }));
-  add("over_max_per_tx", "over_max_per_tx", base({ amount: (max + 1n).toString(), balance: rich(max + 1n) }));
+  add("over_max_per_tx", "over_max_per_tx", base({ amount: (max + 1n).toString() }));
   add("wrong_function_approve", "wrong_function", base({ fn: "approve" }));
   add("wrong_function_transfer_from", "wrong_function", base({ fn: "transfer_from" }));
   add("wrong_signer", "wrong_signer", base({ signer: "intruder" }));
@@ -78,11 +74,11 @@ export function generateAllowanceCases(spec: AllowanceSpec): AllowanceCase[] {
   add("negative_amount", "negative_amount", base({ amount: "-1" }));
 
   if (cap !== undefined) {
-    add("over_rolling_cap", "over_rolling_cap", base({ amount: "1", balance: rich(1n) }), fresh({ spent: [{ ledger, amount: cap.toString() }] }));
+    add("over_rolling_cap", "over_rolling_cap", base({ amount: "1" }), fresh({ spent: [{ ledger, amount: cap.toString() }] }));
     add(
       "rolling_window_still_counts_one_ledger_before_eviction",
       "over_rolling_cap",
-      base({ amount: "1", balance: rich(1n) }),
+      base({ amount: "1" }),
       fresh({ spent: [{ ledger: ledger - period + 1, amount: cap.toString() }] }),
     );
     add(
@@ -95,10 +91,6 @@ export function generateAllowanceCases(spec: AllowanceSpec): AllowanceCase[] {
   if (start > 0) {
     add("not_yet_valid", "not_yet_valid", base({ ledger: start - 1 }));
     add("permit_at_start_ledger", "permit", base({ ledger: start }));
-  }
-  if (spec.balanceFloor !== undefined) {
-    add("below_floor", "below_floor", base({ balance: (floor + okAmount - 1n).toString() }));
-    add("permit_exactly_at_floor", "permit", base({ balance: (floor + okAmount).toString() }));
   }
   return out;
 }

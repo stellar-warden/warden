@@ -12,7 +12,6 @@
       "amount": "250",
       "periodLedgers": 100
     },
-    "balanceFloor": "1000",
     "startLedger": 900
   },
   "cases": [
@@ -22,7 +21,6 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "100",
-        "balance": "2100",
         "signer": "agent-1"
       },
       "state": {
@@ -38,7 +36,6 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "0",
-        "balance": "0",
         "signer": "agent-1"
       },
       "state": {
@@ -54,7 +51,6 @@
         "ledger": 1000500,
         "fn": "transfer",
         "amount": "100",
-        "balance": "2100",
         "signer": "agent-1"
       },
       "state": {
@@ -70,7 +66,6 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "101",
-        "balance": "2101",
         "signer": "agent-1"
       },
       "state": {
@@ -86,7 +81,6 @@
         "ledger": 1000000,
         "fn": "approve",
         "amount": "100",
-        "balance": "2100",
         "signer": "agent-1"
       },
       "state": {
@@ -102,7 +96,6 @@
         "ledger": 1000000,
         "fn": "transfer_from",
         "amount": "100",
-        "balance": "2100",
         "signer": "agent-1"
       },
       "state": {
@@ -118,7 +111,6 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "100",
-        "balance": "2100",
         "signer": "intruder"
       },
       "state": {
@@ -134,7 +126,6 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "100",
-        "balance": "2100",
         "signer": "agent-1"
       },
       "state": {
@@ -150,7 +141,6 @@
         "ledger": 1000501,
         "fn": "transfer",
         "amount": "100",
-        "balance": "2100",
         "signer": "agent-1"
       },
       "state": {
@@ -166,7 +156,6 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "-1",
-        "balance": "2100",
         "signer": "agent-1"
       },
       "state": {
@@ -182,7 +171,6 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "1",
-        "balance": "2001",
         "signer": "agent-1"
       },
       "state": {
@@ -203,7 +191,6 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "1",
-        "balance": "2001",
         "signer": "agent-1"
       },
       "state": {
@@ -224,7 +211,6 @@
         "ledger": 1000000,
         "fn": "transfer",
         "amount": "100",
-        "balance": "2100",
         "signer": "agent-1"
       },
       "state": {
@@ -245,7 +231,6 @@
         "ledger": 899,
         "fn": "transfer",
         "amount": "100",
-        "balance": "2100",
         "signer": "agent-1"
       },
       "state": {
@@ -261,39 +246,6 @@
         "ledger": 900,
         "fn": "transfer",
         "amount": "100",
-        "balance": "2100",
-        "signer": "agent-1"
-      },
-      "state": {
-        "spent": [],
-        "revoked": false,
-        "grantLedger": 1000000
-      },
-      "expect": "permit"
-    },
-    {
-      "name": "below_floor",
-      "attempt": {
-        "ledger": 1000000,
-        "fn": "transfer",
-        "amount": "100",
-        "balance": "1099",
-        "signer": "agent-1"
-      },
-      "state": {
-        "spent": [],
-        "revoked": false,
-        "grantLedger": 1000000
-      },
-      "expect": "below_floor"
-    },
-    {
-      "name": "permit_exactly_at_floor",
-      "attempt": {
-        "ledger": 1000000,
-        "fn": "transfer",
-        "amount": "100",
-        "balance": "1100",
         "signer": "agent-1"
       },
       "state": {

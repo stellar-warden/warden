@@ -70,9 +70,6 @@ export function explainAllowance(spec: AllowanceSpec): string {
   if (spec.rollingCap) {
     lines.push(`  - at most ${spec.rollingCap.amount} in total per ${spec.rollingCap.periodLedgers} ledgers`);
   }
-  if (spec.balanceFloor !== undefined) {
-    lines.push(`  - the account balance may not fall below ${spec.balanceFloor}`);
-  }
   if (spec.startLedger !== undefined) {
     lines.push(`  - not valid before ledger ${spec.startLedger}`);
   }

@@ -15,7 +15,6 @@ const CODE: Record<AllowanceReason, number> = {
   over_rolling_cap: 3221,
   not_yet_valid: 4304,
   expired: 3002,
-  below_floor: 4305,
   wrong_function: 3223,
   wrong_signer: 3016,
   revoked: 3000,
@@ -33,12 +32,10 @@ interface Rule {
   spec: AllowanceSpec;
   state: AllowanceState;
   validUntil: number;
-  guardFloor: string;
 }
 
 export class SimChain implements Chain {
   ledger = 1_000_000;
-  balance = 100_000n;
   private nextRule = 1;
   private nextTx = 1;
   private hashes = 1;
@@ -70,8 +67,8 @@ export class SimChain implements Chain {
     if (fn === "get_context_rule") return nativeToScVal({ id: ruleId, valid_until: rule.validUntil }, { type: { id: ["symbol", "u32"], valid_until: ["symbol", "u32"] } });
     if (fn === "get_params") {
       return nativeToScVal(
-        { max_per_tx: BigInt(rule.spec.maxPerTx), min_balance_after: BigInt(rule.spec.balanceFloor ?? "0"), valid_from_ledger: rule.spec.startLedger ?? 0 },
-        { type: { max_per_tx: ["symbol", "i128"], min_balance_after: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"] } },
+        { max_per_tx: BigInt(rule.spec.maxPerTx), valid_from_ledger: rule.spec.startLedger ?? 0 },
+        { type: { max_per_tx: ["symbol", "i128"], valid_from_ledger: ["symbol", "u32"] } },
       );
     }
     if (fn === "get_spending_limit_data" && rule.spec.rollingCap) {
@@ -111,7 +108,6 @@ export class SimChain implements Chain {
       ledger: this.ledger,
       fn: tx.fn,
       amount,
-      balance: this.balance.toString(),
       signer: who === "agent" ? this.addrs.agentKey : "unknown",
     };
     const verdict = evalAllowance(rule.spec, attempt, rule.state);
@@ -132,8 +128,7 @@ export class SimChain implements Chain {
     const tx = this.txs.get(signedXdr.split(":")[0] ?? "")!;
     const rule = [...this.rules.values()][0]!;
     const amount = BigInt(String(tx.args[2]));
-    rule.state = recordSpend(rule.state, { ledger: this.ledger, fn: "transfer", amount: amount.toString(), balance: "0", signer: this.addrs.agentKey });
-    this.balance -= amount;
+    rule.state = recordSpend(rule.state, { ledger: this.ledger, fn: "transfer", amount: amount.toString(), signer: this.addrs.agentKey });
     this.ledger += 1;
     return { hash: `sim-${this.hashes++}` };
   }
@@ -153,19 +148,18 @@ export class SimChain implements Chain {
         token: this.addrs.token,
         maxPerTx: String(guard.max_per_tx),
         durationLedgers: validUntil - this.ledger,
-        balanceFloor: String(guard.min_balance_after),
         startLedger: Number(guard.valid_from_ledger),
         ...(limit ? { rollingCap: { amount: String(limit.spending_limit), periodLedgers: Number(limit.period_ledgers) } } : {}),
       });
       const id = this.nextRule++;
-      this.rules.set(id, { id, spec, validUntil, guardFloor: String(guard.min_balance_after), state: { spent: [], revoked: false, grantLedger: this.ledger } });
+      this.rules.set(id, { id, spec, validUntil, state: { spent: [], revoked: false, grantLedger: this.ledger } });
     } else if (tx.fn === "set_spending_limit") {
       const rule = [...this.rules.values()][0]!;
       rule.spec = { ...rule.spec, rollingCap: { ...rule.spec.rollingCap!, amount: String(tx.args[0]) } };
     } else if (tx.fn === "set_params") {
       const rule = [...this.rules.values()][0]!;
-      const p = tx.args[0] as { max_per_tx: bigint; min_balance_after: bigint };
-      rule.spec = { ...rule.spec, maxPerTx: p.max_per_tx.toString(), balanceFloor: p.min_balance_after.toString() };
+      const p = tx.args[0] as { max_per_tx: bigint };
+      rule.spec = { ...rule.spec, maxPerTx: p.max_per_tx.toString() };
     } else if (tx.fn === "remove_context_rule") {
       const rule = this.rules.get(Number(tx.args[0]));
       if (!rule) throw new Error("Error(Contract, #3000)");

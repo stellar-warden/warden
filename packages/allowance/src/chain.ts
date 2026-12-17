@@ -9,7 +9,13 @@ import { buildUnsignedContractCall, submitTx } from "@stellar-warden/sdk";
 export interface Chain {
   latestLedger(): Promise<number>;
   /** Unsigned, simulation-assembled transaction for one contract call. Throws with the simulation error text. */
-  buildUnsigned(source: string, contract: string, fn: string, args: xdr.ScVal[]): Promise<string>;
+  buildUnsigned(
+    source: string,
+    contract: string,
+    fn: string,
+    args: xdr.ScVal[],
+    opts?: { sequenceOffset?: number },
+  ): Promise<string>;
   /** Read-only call; returns the return value. Throws when the call fails. */
   read(contract: string, fn: string, args: xdr.ScVal[]): Promise<xdr.ScVal>;
   /** Simulate a transaction whose auth entries are already signed, so `__check_auth` and the policies run. */
@@ -38,18 +44,23 @@ export interface Ctx {
 export type AgentSigner = (unsignedXdr: string) => Promise<string>;
 
 /** Soroban RPC implementation of `Chain`. Signing the agent's auth entries stays with the `AgentSigner`. */
-export function rpcChain(opts: { rpcUrl: string; networkPassphrase: string }): Chain {
+export function rpcChain(opts: { rpcUrl: string; networkPassphrase: string; /** A funded G-address to simulate reads from. */ readSource?: string }): Chain {
   const cfg = { rpcUrl: opts.rpcUrl };
   return {
     async latestLedger() {
       return (await getLatestLedger(cfg)).sequence;
     },
-    buildUnsigned(source, contract, fn, args) {
-      return buildUnsignedContractCall({ ...opts, source }, contract, fn, args);
+    buildUnsigned(source, contract, fn, args, o) {
+      return buildUnsignedContractCall(
+        { rpcUrl: opts.rpcUrl, networkPassphrase: opts.networkPassphrase, source, sequenceOffset: o?.sequenceOffset },
+        contract,
+        fn,
+        args,
+      );
     },
     async read(contract, fn, args) {
       // Simulation needs some source account; a read never submits, so a throwaway sequence is fine.
-      const tx = new TransactionBuilder(new Account("GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF", "0"), {
+      const tx = new TransactionBuilder(new Account(opts.readSource ?? "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF", "0"), {
         fee: "100",
         networkPassphrase: opts.networkPassphrase,
       })

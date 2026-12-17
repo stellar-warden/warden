@@ -45,7 +45,6 @@ describe("explainAllowance", () => {
   const full: AllowanceSpec = AllowanceSpecSchema.parse({
     ...minimal,
     rollingCap: { amount: "200000000", periodLedgers: 17280 },
-    balanceFloor: "100000000",
     startLedger: 123456,
   });
 
@@ -56,14 +55,13 @@ describe("explainAllowance", () => {
     expect(text).toContain("about 7 days");
     expect(text).toContain("200000000");
     expect(text).toContain("17280 ledgers");
-    expect(text).toContain("100000000");
     expect(text).toContain("123456");
     expect(text).toContain("ed25519");
   });
 
   it("explain_omits_unset_optional_limits", () => {
     const text = explainAllowance(AllowanceSpecSchema.parse(minimal));
-    expect(text).not.toMatch(/rolling|floor|start/i);
+    expect(text).not.toMatch(/rolling|start/i);
     expect(text).toContain("50000000");
   });
 

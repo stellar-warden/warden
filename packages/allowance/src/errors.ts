@@ -9,6 +9,8 @@ export interface Refusal {
   spent?: string;
   attempted?: string;
   resetsAtLedger?: number;
+  /** The underlying error text (truncated), kept when the reason is `unknown` so nothing is hidden. */
+  message?: string;
 }
 
 /**
@@ -32,8 +34,6 @@ export function mapContractError(code: number): RefusalReason {
       return "over_max_per_tx";
     case 4304:
       return "not_yet_valid";
-    case 4305:
-      return "below_floor";
     case 3000:
       return "revoked";
     default:
@@ -50,5 +50,8 @@ export function parseContractCode(text: string): number | undefined {
 export function refusalFromError(err: unknown): Refusal {
   const text = err instanceof Error ? err.message : String(err);
   const code = parseContractCode(text);
-  return code === undefined ? { reason: "unknown" } : { reason: mapContractError(code), code };
+  const reason = code === undefined ? "unknown" : mapContractError(code);
+  const refusal: Refusal = code === undefined ? { reason } : { reason, code };
+  if (reason === "unknown") refusal.message = text.slice(0, 1200);
+  return refusal;
 }

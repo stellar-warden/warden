@@ -23,7 +23,6 @@ const spec: AllowanceSpec = AllowanceSpecSchema.parse({
   maxPerTx: "100",
   durationLedgers: 500,
   rollingCap: { amount: "250", periodLedgers: 100 },
-  balanceFloor: "1000",
   startLedger: 900,
 });
 const fresh = (): AllowanceState => ({ spent: [], revoked: false, grantLedger: GRANT });
@@ -31,7 +30,6 @@ const attempt = (over: Partial<AllowanceAttempt> = {}): AllowanceAttempt => ({
   ledger: GRANT + 10,
   fn: "transfer",
   amount: "100",
-  balance: "5000",
   signer: "agent-1",
   ...over,
 });
@@ -51,7 +49,6 @@ describe("evalAllowance", () => {
       ["over_rolling_cap", why({ amount: "100" }, { spent: [{ ledger: GRANT + 5, amount: "200" }] })],
       ["not_yet_valid", why({ ledger: 899 })],
       ["expired", why({ ledger: GRANT + 500 + 1 })],
-      ["below_floor", why({ amount: "100", balance: "1099" })],
       ["wrong_function", why({ fn: "approve" })],
       ["wrong_signer", why({ signer: "intruder" })],
       ["revoked", why({}, { revoked: true })],
@@ -63,8 +60,6 @@ describe("evalAllowance", () => {
   it("boundaries_are_inclusive_where_the_contracts_are", () => {
     // valid_until itself is still valid (OZ refuses only valid_until < ledger).
     expect(evalAllowance(spec, attempt({ ledger: GRANT + 500 }), fresh()).ok).toBe(true);
-    // balance exactly at the floor after the transfer is permitted.
-    expect(evalAllowance(spec, attempt({ balance: "1100" }), fresh()).ok).toBe(true);
     // start ledger itself is permitted.
     expect(evalAllowance(spec, attempt({ ledger: 900 }), fresh()).ok).toBe(true);
     // zero is always a no-op, even revoked-looking limits do not apply.
@@ -97,7 +92,6 @@ describe("generateAllowanceCases", () => {
       "over_rolling_cap",
       "not_yet_valid",
       "expired",
-      "below_floor",
       "wrong_function",
       "wrong_signer",
       "revoked",
@@ -121,7 +115,6 @@ describe("generateAllowanceCases", () => {
     });
     const seen = new Set(generateAllowanceCases(min).map((c) => c.expect));
     expect(seen.has("over_rolling_cap")).toBe(false);
-    expect(seen.has("below_floor")).toBe(false);
     expect(seen.has("not_yet_valid")).toBe(false);
     expect(seen.has("over_max_per_tx")).toBe(true);
   });

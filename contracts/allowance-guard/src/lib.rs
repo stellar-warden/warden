@@ -2,9 +2,13 @@
 //! # allowance-guard
 //!
 //! An OpenZeppelin v0.8 `Policy` for Warden Allowance. It adds what the stock
-//! `spending_limit` policy lacks: a per-transaction maximum, a start ledger and
-//! a balance floor. Attach it to a `CallContract(token)` context rule next to
-//! the agent's signer and `spending_limit`.
+//! `spending_limit` policy lacks: a per-transaction maximum and a start ledger.
+//! Attach it to a `CallContract(token)` context rule next to the agent's signer
+//! and `spending_limit`.
+//!
+//! There is deliberately no balance floor: reading the token's balance from inside
+//! its own `transfer` is a contract re-entry, which Soroban forbids (found on testnet,
+//! see FULL_ORBIT.md).
 //!
 //! The guard only ever permits `transfer(from, to, amount)` on the rule's own
 //! token. `approve`, `transfer_from` and every other call are `NotAllowed`, so
@@ -12,7 +16,7 @@
 use soroban_sdk::{
     auth::{Context, ContractContext},
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error,
-    symbol_short, token, Address, Env, TryFromVal, Vec,
+    symbol_short, Address, Env, TryFromVal, Vec,
 };
 use stellar_accounts::{
     policies::Policy,
@@ -33,8 +37,6 @@ pub struct GuardParams {
     pub max_per_tx: i128,
     /// Transfers are refused while the ledger sequence is below this.
     pub valid_from_ledger: u32,
-    /// The account's token balance after a transfer may not fall below this.
-    pub min_balance_after: i128,
 }
 
 #[contracttype]
@@ -52,7 +54,7 @@ pub enum GuardError {
     InvalidParams = 4302,
     OverMaxPerTx = 4303,
     NotYetValid = 4304,
-    BelowBalanceFloor = 4305,
+    // 4305 was BelowBalanceFloor. Retired: the token balance cannot be read during its own transfer.
     NotAllowed = 4306,
     NegativeAmount = 4307,
 }
@@ -65,7 +67,6 @@ pub struct GuardInstalled {
     pub context_rule_id: u32,
     pub max_per_tx: i128,
     pub valid_from_ledger: u32,
-    pub min_balance_after: i128,
 }
 
 #[contractevent]
@@ -76,7 +77,6 @@ pub struct GuardChanged {
     pub context_rule_id: u32,
     pub max_per_tx: i128,
     pub valid_from_ledger: u32,
-    pub min_balance_after: i128,
 }
 
 #[contractevent]
@@ -88,7 +88,7 @@ pub struct GuardUninstalled {
 }
 
 fn validate(e: &Env, p: &GuardParams) {
-    if p.max_per_tx <= 0 || p.min_balance_after < 0 {
+    if p.max_per_tx <= 0 {
         panic_with_error!(e, GuardError::InvalidParams)
     }
 }
@@ -158,13 +158,6 @@ impl Policy for AllowanceGuard {
         if amount > params.max_per_tx {
             panic_with_error!(e, GuardError::OverMaxPerTx)
         }
-        if params.min_balance_after > 0 {
-            let balance = token::Client::new(e, &token_addr).balance(&smart_account);
-            match balance.checked_sub(amount) {
-                Some(after) if after >= params.min_balance_after => {}
-                _ => panic_with_error!(e, GuardError::BelowBalanceFloor),
-            }
-        }
     }
 
     fn install(e: &Env, install_params: GuardParams, context_rule: ContextRule, smart_account: Address) {
@@ -184,7 +177,6 @@ impl Policy for AllowanceGuard {
             context_rule_id: context_rule.id,
             max_per_tx: install_params.max_per_tx,
             valid_from_ledger: install_params.valid_from_ledger,
-            min_balance_after: install_params.min_balance_after,
         }
         .publish(e);
     }
@@ -218,7 +210,6 @@ impl AllowanceGuard {
             context_rule_id: context_rule.id,
             max_per_tx: params.max_per_tx,
             valid_from_ledger: params.valid_from_ledger,
-            min_balance_after: params.min_balance_after,
         }
         .publish(e);
     }

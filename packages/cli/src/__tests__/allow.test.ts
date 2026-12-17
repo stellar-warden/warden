@@ -49,7 +49,7 @@ describe("warden allow", () => {
   });
 
   it("cli_grant_prints_explanation_and_xdr", async () => {
-    const r = await run(["grant", ...FLAGS, "--max-per-tx", "100", "--duration", "7d", "--daily-cap", "250", "--floor", "1000"]);
+    const r = await run(["grant", ...FLAGS, "--max-per-tx", "100", "--duration", "7d", "--daily-cap", "250"]);
     expect(r.code).toBe(0);
     expect(r.out).toMatch(/at most 100 per transaction/);
     expect(r.out).toMatch(/120960 ledgers/);

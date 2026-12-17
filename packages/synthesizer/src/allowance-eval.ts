@@ -12,7 +12,6 @@ export type AllowanceReason =
   | "over_rolling_cap"
   | "not_yet_valid"
   | "expired"
-  | "below_floor"
   | "wrong_function"
   | "wrong_signer"
   | "revoked"
@@ -23,8 +22,6 @@ export interface AllowanceAttempt {
   fn: string;
   /** i128 as decimal string. */
   amount: string;
-  /** The account's token balance before the transfer. */
-  balance: string;
   /** Key id of the signer that authorized the call. */
   signer: string;
 }
@@ -65,9 +62,6 @@ export function evalAllowance(spec: AllowanceSpec, a: AllowanceAttempt, state: A
   }
   if (a.ledger < (spec.startLedger ?? 0)) return refuse("not_yet_valid");
   if (amount > BigInt(spec.maxPerTx)) return refuse("over_max_per_tx");
-  if (spec.balanceFloor !== undefined && BigInt(a.balance) - amount < BigInt(spec.balanceFloor)) {
-    return refuse("below_floor");
-  }
   return { ok: true };
 }
 

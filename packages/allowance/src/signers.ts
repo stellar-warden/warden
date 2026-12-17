@@ -1,13 +1,15 @@
 import {
   Address,
+  StrKey,
   Keypair,
   Operation,
+  scValToNative,
   Transaction,
   TransactionBuilder,
   hash,
   xdr,
 } from "@stellar/stellar-sdk";
-import { getLatestLedger, simulateTransaction } from "@stellar-warden/recorder";
+import { getLatestLedger, rpcCall } from "@stellar-warden/recorder";
 import type { AgentSigner } from "./chain.js";
 import { addr, sym, u32 } from "./encode.js";
 
@@ -41,10 +43,47 @@ export interface Rpc {
   simulate(txXdr: string): Promise<{ error?: string; transactionData?: string; minResourceFee?: string }>;
 }
 
+/** Render simulation diagnostic events as short lines, so a failure says where it happened. */
+export function describeDiagnostics(events: string[] | undefined, tail = 8): string {
+  const lines: string[] = [];
+  const all = events ?? [];
+  const isError = (b64: string) => safe(() => xdr.DiagnosticEvent.fromXDR(b64, "base64").event().body().v0().topics().map((t) => JSON.stringify(scValToNative(t))).join(" ")).includes('"error"');
+  const picked = all.filter((e, i) => i >= all.length - tail || isError(e));
+  for (const b64 of picked) {
+    try {
+      const ev = xdr.DiagnosticEvent.fromXDR(b64, "base64").event();
+      const body = ev.body().v0();
+      const topics = body.topics().map((t) => safe(() => JSON.stringify(scValToNative(t), (_k, v) => (typeof v === "bigint" ? v.toString() : v)))).join(" ");
+      const data = safe(() => JSON.stringify(scValToNative(body.data()), (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
+      const contract = ev.contractId() ? StrKey.encodeContract(ev.contractId() as unknown as Buffer) : "-";
+      lines.push(`  ${contract.slice(0, 6)}… ${topics.replace(/\{"type":"Buffer","data":\[[0-9,]*\]\}/g, "<bytes>")} ${data.replace(/\{"type":"Buffer","data":\[[0-9,]*\]\}/g, "<bytes>")}`.slice(0, 420));
+    } catch {
+      /* skip an event we cannot decode */
+    }
+  }
+  return lines.join("\n");
+}
+
+const safe = (f: () => string): string => {
+  try {
+    return f();
+  } catch {
+    return "?";
+  }
+};
+
 export function rpcFromUrl(rpcUrl: string): Rpc {
   return {
     latestLedger: async () => (await getLatestLedger({ rpcUrl })).sequence,
-    simulate: (x) => simulateTransaction({ rpcUrl }, x),
+    async simulate(txXdr) {
+      const sim = await rpcCall<{ error?: string; transactionData?: string; minResourceFee?: string; events?: string[] }>(
+        { rpcUrl },
+        "simulateTransaction",
+        { transaction: txXdr },
+      );
+      if (sim.error) return { error: `${sim.error}\n${describeDiagnostics(sim.events)}` };
+      return sim;
+    },
   };
 }
 
