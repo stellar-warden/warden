@@ -12,7 +12,9 @@
     "test": "turbo run test",
     "test:contracts": "cargo test --manifest-path contracts/Cargo.toml",
     "gen:allowance-cases": "tsx scripts/gen-allowance-cases.ts",
-    "demo:allowance": "tsx examples/allowance/demo.ts"
+    "demo:allowance": "tsx examples/allowance/demo.ts",
+    "build:demo": "pnpm --filter @stellar-warden/examples build:web",
+    "dev:demo": "pnpm --filter @stellar-warden/examples dev:web"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

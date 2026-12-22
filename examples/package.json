@@ -4,15 +4,21 @@
   "version": "0.1.0",
   "type": "module",
   "dependencies": {
-    "@stellar/stellar-sdk": "^16.0.1",
+    "@stellar-warden/allowance": "workspace:*",
     "@stellar-warden/core": "workspace:*",
     "@stellar-warden/harness": "workspace:*",
     "@stellar-warden/recorder": "workspace:*",
     "@stellar-warden/sdk": "workspace:*",
     "@stellar-warden/synthesizer": "workspace:*",
-    "@stellar-warden/allowance": "workspace:*"
+    "@stellar/stellar-sdk": "^16.0.1"
   },
   "scripts": {
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "build:web": "vite build --config allowance/web/vite.config.ts",
+    "dev:web": "vite --config allowance/web/vite.config.ts"
+  },
+  "devDependencies": {
+    "buffer": "^6.0.3",
+    "vite": "^7.3.6"
   }
 }

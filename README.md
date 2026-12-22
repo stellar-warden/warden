@@ -60,7 +60,9 @@ cargo test --manifest-path contracts/allowance-guard/Cargo.toml  # contract test
 - `packages/allowance` — `grant`, `raise`, `revoke`, `status` build unsigned transactions for the owner; `createAgent().pay()` simulates first and turns a refusal into a typed result plus a callback; a watcher and webhook/console sinks turn on-chain events into soft-limit and revoke callbacks.
 - `warden allow grant|raise|revoke|status` and the `allow_*` MCP tools. Nothing here signs for the owner.
 
-What is and is not proven is listed in [FULL_ORBIT.md](FULL_ORBIT.md); how to run and verify it is in [AGENTS.md](AGENTS.md). Testnet only. One real run against an OZ v0.8 account is recorded in [examples/allowance/testnet-run.json](examples/allowance/testnet-run.json); a passkey owner and an ML-DSA agent have not been run.
+What is and is not proven is listed in [FULL_ORBIT.md](FULL_ORBIT.md); how to run and verify it is in [AGENTS.md](AGENTS.md). Testnet only. One real run against an OZ v0.8 account is recorded in [examples/allowance/testnet-run.json](examples/allowance/testnet-run.json), and a passkey-owner run in [testnet-passkey-run.json](examples/allowance/testnet-passkey-run.json). An ML-DSA agent has not been run.
+
+Try it in a browser: `pnpm build && pnpm dev:demo`, then create an account with a passkey, give the agent a budget and try to make it overspend.
 
 ## Layout
 

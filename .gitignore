@@ -1,6 +1,7 @@
 node_modules/
 dist/
 target/
+site/demo/
 .warden/
 contracts/generated/*
 !contracts/generated/.gitkeep

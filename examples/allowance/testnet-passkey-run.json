@@ -1,0 +1,44 @@
+{
+  "network": "testnet",
+  "authenticator": "software P-256 (node crypto), not a browser or hardware key",
+  "finishedAt": "2026-12-22T16:08:05.645Z",
+  "ok": true,
+  "contracts": {
+    "account": "CDPSG2YLLM37CSRXIPUNQXZQMCPL2TZ5OEL3BRQUHYF45UKGF3DQETGD",
+    "webauthn": "CAEVAZD23LMBRZTOCP4JCFIR2UCKOWEWTE2Z65EGKQT72H736MRK5KIY",
+    "ed25519": "CA6ZUQKJ4CTXHSZKZ6HGXJASOAVYMD5FQQO726EK5OBNKPIKKCKG66EP",
+    "spendingLimit": "CDF72Y67LAB4TSZNO3IOQUYLQIGKAGC4T4XQCXEXA7ME3A5IHTWVLJCT",
+    "guard": "CA7ENPQROIK5I7GIZI3LKI2X6QG6LNFJQYBI2TIWEGLC572LTJ7MFBB2",
+    "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "steps": [
+    {
+      "title": "Owner grants the allowance with a passkey",
+      "ok": true,
+      "detail": "rule 1",
+      "hash": "53207c829da163dab2707ca0a759c31b95c36093d58e79c21b70be8f4de5240d"
+    },
+    {
+      "title": "Agent pays inside the limit",
+      "ok": true,
+      "detail": "paid 500000 stroops",
+      "hash": "36a5bad1f61e2500aea363503404150b11a424ee4cca483d6e7c20cecf470292"
+    },
+    {
+      "title": "Agent is refused over the limit",
+      "ok": true,
+      "detail": "over_max_per_tx"
+    },
+    {
+      "title": "Owner revokes with a passkey",
+      "ok": true,
+      "detail": "rule removed",
+      "hash": "24311cca14d9f148b11238d763fa184d0f5087b3641a87886aaa90e6871b5387"
+    },
+    {
+      "title": "Agent is refused after revocation",
+      "ok": true,
+      "detail": "revoked"
+    }
+  ]
+}

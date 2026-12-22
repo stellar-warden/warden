@@ -9,7 +9,7 @@ pnpm install --frozen-lockfile
 pnpm build
 pnpm test
 ```
-Expected: every package passes. The allowance-related counts: core 10, synthesizer 25, allowance 51, cli 8,
+Expected: every package passes. The allowance-related counts: core 10, synthesizer 25, allowance 55, cli 8,
 mcp-server 6, examples 2 tests.
 
 ```bash
@@ -35,6 +35,13 @@ cd contracts/allowance-guard && stellar contract build
 ```
 Expected: `Build Complete`, `target/wasm32v1-none/release/allowance_guard.wasm` of 14430 bytes.
 
+```bash
+pnpm build && pnpm dev:demo
+```
+Expected: Vite prints a `localhost` URL. In Chrome, "Create account with passkey", approve a budget, then the
+payment buttons: inside the limit is paid, over it or to a stranger is refused, revoke stops the agent. This
+one needs the network (testnet and friendbot) and a passkey or Chrome's virtual authenticator.
+
 ## What each command does and does not prove
 
 - `pnpm demo:allowance` runs the real SDK against an **in-memory chain** that applies the TypeScript
@@ -44,5 +51,6 @@ Expected: `Build Complete`, `target/wasm32v1-none/release/allowance_guard.wasm` 
   `pnpm demo:allowance -- --testnet` repeats it with fresh contracts and keys; it needs the `stellar` CLI
   and OZ v0.8.0's example wasms in `WARDEN_OZ_WASM_DIR` (see `examples/allowance/README.md`), so a judge
   can read the committed record without rebuilding OZ. It does not cover a passkey owner or an ML-DSA agent.
+- `examples/allowance/testnet-passkey-run.json` records a passkey-owner run (5 steps), signed by a software key.
 
 See [FULL_ORBIT.md](FULL_ORBIT.md) for the claim list and the honest limits.

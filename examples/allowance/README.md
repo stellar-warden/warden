@@ -22,7 +22,7 @@ local webhook receiver verifies the HMAC signature on each callback the SDK send
 | The chain | **simulated** in `sim-chain.ts`. It applies the TypeScript reference evaluator |
 | Reference evaluator vs the contracts | checked case by case by `contracts/allowance-guard/tests/differential.rs` against OZ's `spending_limit` and `allowance-guard` |
 | Account-level checks (`revoked`, `expired`, `wrong_signer`) | **not** covered by the differential test; they need a real OZ account |
-| Testnet run (`--testnet`, `testnet-run.json`) | **run once, 15 of 15 steps as expected** against a real OZ v0.8 account, OZ's Ed25519 verifier and `spending_limit`, and the built `allowance-guard`. Native XLM stands in for USDC. Passkey owner and ML-DSA agent are **not** run |
+| Testnet run (`--testnet`, `testnet-run.json`) | **run once, 15 of 15 steps as expected** against a real OZ v0.8 account, OZ's Ed25519 verifier and `spending_limit`, and the built `allowance-guard`. Native XLM stands in for USDC. ML-DSA agent is **not** run. A passkey owner has its own run: `testnet-passkey-run.json` (software key) |
 
 The offline demo's grant has no payee allowlist; the allowlist is exercised by the contract tests, the differential
 test and the testnet run.

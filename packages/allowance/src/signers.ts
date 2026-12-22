@@ -12,6 +12,7 @@ import {
 import { getLatestLedger, rpcCall } from "@stellar-warden/recorder";
 import type { AgentSigner } from "./chain.js";
 import { addr, sym, u32 } from "./encode.js";
+import { webauthnSigData, type PasskeyAssertion } from "./webauthn.js";
 
 /**
  * Signing for OpenZeppelin v0.8 smart accounts, written from OZ's `do_check_auth` source.
@@ -87,30 +88,44 @@ export function rpcFromUrl(rpcUrl: string): Rpc {
   };
 }
 
-export interface Ed25519SignerOptions {
+export interface SmartAccountSignerOptions {
   rpc: Rpc;
   networkPassphrase: string;
   /** The OZ smart account whose auth entries are signed. */
   account: string;
   /** The context rule that must validate the call (the allowance rule for the agent, the Default rule for the owner). */
   ruleId: number;
-  /** The deployed Ed25519 verifier contract the rule's External signer points at. */
+  /** The deployed verifier contract the rule's External signer points at. */
   verifier: string;
-  /** The smart account signer's key (agent or owner). */
-  signer: Keypair;
   /** Signs the transaction envelope and pays fees. Holds no authority over the account. */
   feeSigner: Keypair;
   validLedgers?: number;
 }
 
+export interface Ed25519SignerOptions extends SmartAccountSignerOptions {
+  /** The smart account signer's key (agent or owner). */
+  signer: Keypair;
+}
+
+export interface WebauthnSignerOptions extends SmartAccountSignerOptions {
+  /** The signer's stored key data: the 65-byte public key followed by the credential id. */
+  keyData: Buffer;
+  /** Ask the authenticator to sign `challenge` (`navigator.credentials.get` in a browser). */
+  assert: (challenge: Buffer) => Promise<PasskeyAssertion>;
+}
+
 const BASE_FEE = 10_000;
 
 /**
- * Sign an unsigned transaction as an External Ed25519 signer of an OZ v0.8 account: sign the account's
- * auth entries, re-simulate so `__check_auth` and the policies run (a refusal throws with the contract
- * error text, which `agent.pay` turns into a typed refusal), then sign the envelope.
+ * Sign an unsigned transaction as an External signer of an OZ v0.8 account: sign the account's auth
+ * entries, re-simulate so `__check_auth` and the policies run (a refusal throws with the contract error
+ * text, which `agent.pay` turns into a typed refusal), then sign the envelope.
  */
-export function ed25519SmartAccountSigner(o: Ed25519SignerOptions): AgentSigner {
+function externalSigner(
+  o: SmartAccountSignerOptions,
+  keyData: Buffer,
+  signDigest: (digest: Buffer) => Promise<Buffer>,
+): AgentSigner {
   return async (unsignedXdr) => {
     const tx = TransactionBuilder.fromXDR(unsignedXdr, o.networkPassphrase) as Transaction;
     const op = tx.operations[0] as Operation.InvokeHostFunction;
@@ -119,10 +134,17 @@ export function ed25519SmartAccountSigner(o: Ed25519SignerOptions): AgentSigner 
     }
     const expiry = (await o.rpc.latestLedger()) + (o.validLedgers ?? 120);
     let signed = 0;
-    const auth = (op.auth ?? []).map((entry) => {
-      if (entry.credentials().switch() !== xdr.SorobanCredentialsType.sorobanCredentialsAddress()) return entry;
+    const auth: xdr.SorobanAuthorizationEntry[] = [];
+    for (const entry of op.auth ?? []) {
+      if (entry.credentials().switch() !== xdr.SorobanCredentialsType.sorobanCredentialsAddress()) {
+        auth.push(entry);
+        continue;
+      }
       const creds = entry.credentials().address();
-      if (Address.fromScAddress(creds.address()).toString() !== o.account) return entry;
+      if (Address.fromScAddress(creds.address()).toString() !== o.account) {
+        auth.push(entry);
+        continue;
+      }
       signed += 1;
       creds.signatureExpirationLedger(expiry);
       const payload = hash(
@@ -136,8 +158,8 @@ export function ed25519SmartAccountSigner(o: Ed25519SignerOptions): AgentSigner 
         ).toXDR(),
       );
       const ruleIds = Array.from({ length: countContexts(entry.rootInvocation()) }, () => o.ruleId);
-      const signature = o.signer.sign(authDigest(o.account, payload, ruleIds));
-      const signerKey = xdr.ScVal.scvVec([sym("External"), addr(o.verifier), xdr.ScVal.scvBytes(o.signer.rawPublicKey())]);
+      const signature = await signDigest(authDigest(o.account, payload, ruleIds));
+      const signerKey = xdr.ScVal.scvVec([sym("External"), addr(o.verifier), xdr.ScVal.scvBytes(keyData)]);
       creds.signature(
         xdr.ScVal.scvMap([
           new xdr.ScMapEntry({ key: sym("context_rule_ids"), val: xdr.ScVal.scvVec(ruleIds.map(u32)) }),
@@ -147,8 +169,8 @@ export function ed25519SmartAccountSigner(o: Ed25519SignerOptions): AgentSigner 
           }),
         ]),
       );
-      return entry;
-    });
+      auth.push(entry);
+    }
     if (signed === 0) throw new Error(`the transaction needs no authorization from ${o.account}`);
 
     const withAuth = TransactionBuilder.cloneFrom(tx, { fee: BASE_FEE.toString() })
@@ -165,4 +187,13 @@ export function ed25519SmartAccountSigner(o: Ed25519SignerOptions): AgentSigner 
     final.sign(o.feeSigner);
     return final.toXDR();
   };
+}
+
+export function ed25519SmartAccountSigner(o: Ed25519SignerOptions): AgentSigner {
+  return externalSigner(o, o.signer.rawPublicKey(), async (digest) => o.signer.sign(digest));
+}
+
+/** Passkey signer for OZ's `webauthn` verifier: the authenticator signs the auth digest as its challenge. */
+export function webauthnSmartAccountSigner(o: WebauthnSignerOptions): AgentSigner {
+  return externalSigner(o, o.keyData, async (digest) => webauthnSigData(await o.assert(digest)));
 }

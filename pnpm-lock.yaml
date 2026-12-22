@@ -29,9 +29,6 @@ importers:
       '@stellar-warden/allowance':
         specifier: workspace:*
         version: link:../packages/allowance
-      '@stellar/stellar-sdk':
-        specifier: ^16.0.1
-        version: 16.0.1
       '@stellar-warden/core':
         specifier: workspace:*
         version: link:../packages/core
@@ -47,12 +44,19 @@ importers:
       '@stellar-warden/synthesizer':
         specifier: workspace:*
         version: link:../packages/synthesizer
-
-  packages/allowance:
-    dependencies:
       '@stellar/stellar-sdk':
         specifier: ^16.0.1
         version: 16.0.1
+    devDependencies:
+      buffer:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^7.3.6
+        version: 7.3.6(@types/node@22.20.1)(tsx@4.23.0)
+
+  packages/allowance:
+    dependencies:
       '@stellar-warden/core':
         specifier: workspace:*
         version: link:../core
@@ -65,15 +69,15 @@ importers:
       '@stellar-warden/synthesizer':
         specifier: workspace:*
         version: link:../synthesizer
+      '@stellar/stellar-sdk':
+        specifier: ^16.0.1
+        version: 16.0.1
 
   packages/cli:
     dependencies:
       '@stellar-warden/allowance':
         specifier: workspace:*
         version: link:../allowance
-      '@stellar/stellar-sdk':
-        specifier: ^16.0.1
-        version: 16.0.1
       '@stellar-warden/core':
         specifier: workspace:*
         version: link:../core
@@ -89,6 +93,9 @@ importers:
       '@stellar-warden/synthesizer':
         specifier: workspace:*
         version: link:../synthesizer
+      '@stellar/stellar-sdk':
+        specifier: ^16.0.1
+        version: 16.0.1
 
   packages/core:
     dependencies:
@@ -107,12 +114,12 @@ importers:
 
   packages/mcp-server:
     dependencies:
-      '@stellar-warden/allowance':
-        specifier: workspace:*
-        version: link:../allowance
       '@modelcontextprotocol/sdk':
         specifier: ^1.29.0
         version: 1.29.0(zod@3.25.76)
+      '@stellar-warden/allowance':
+        specifier: workspace:*
+        version: link:../allowance
       '@stellar-warden/core':
         specifier: workspace:*
         version: link:../core
@@ -138,24 +145,24 @@ importers:
 
   packages/recorder:
     dependencies:
-      '@stellar/stellar-sdk':
-        specifier: ^16.0.1
-        version: 16.0.1
       '@stellar-warden/core':
         specifier: workspace:*
         version: link:../core
-
-  packages/sdk:
-    dependencies:
       '@stellar/stellar-sdk':
         specifier: ^16.0.1
         version: 16.0.1
+
+  packages/sdk:
+    dependencies:
       '@stellar-warden/core':
         specifier: workspace:*
         version: link:../core
       '@stellar-warden/recorder':
         specifier: workspace:*
         version: link:../recorder
+      '@stellar/stellar-sdk':
+        specifier: ^16.0.1
+        version: 16.0.1
 
   packages/synthesizer:
     dependencies:

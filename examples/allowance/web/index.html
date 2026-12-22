@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warden Allowance: give an AI agent a spending limit</title>
+<meta name="description" content="Try it on Stellar testnet: create an account with your passkey, give an agent a limit, watch it get refused, switch it off.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="../">warden</a>
+  <span class="net">Stellar testnet. No real money.</span>
+</header>
+
+<main class="wrap">
+  <h1>Give an agent a budget, not your wallet.</h1>
+  <p class="lede">Set what it can spend and who it can pay. Your account enforces it, and you can switch it off any time.</p>
+
+  <div class="layout">
+    <div class="steps">
+      <section id="s-account" class="step">
+        <h2>Your account</h2>
+        <p>Your passkey is the only owner. Nothing to install, no seed phrase.</p>
+        <button id="create" class="btn primary">Create account with passkey</button>
+      </section>
+
+      <section id="s-grant" class="step" data-off>
+        <h2>The budget</h2>
+        <p>The agent may pay one shop, for one day, inside these numbers.</p>
+        <form id="grant-form">
+          <label>Most per payment (XLM)<input id="per-payment" inputmode="decimal" value="5" required></label>
+          <label>Most per day (XLM)<input id="per-day" inputmode="decimal" value="12" required></label>
+          <button class="btn primary">Approve with passkey</button>
+        </form>
+      </section>
+
+      <section id="s-agent" class="step" data-off>
+        <h2>The agent spends</h2>
+        <p>It signs with its own key. Try to make it overspend.</p>
+        <div class="row">
+          <button class="btn" data-pay="4" data-to="shop">Pay the shop 4</button>
+          <button class="btn" data-pay="20" data-to="shop">Pay the shop 20</button>
+          <button class="btn" data-pay="1" data-to="stranger">Pay a stranger 1</button>
+        </div>
+        <div id="raise" class="raise" hidden>
+          <p id="raise-text"></p>
+          <button id="raise-go" class="btn primary">Allow it with passkey</button>
+        </div>
+      </section>
+
+      <section id="s-revoke" class="step" data-off>
+        <h2>Switch it off</h2>
+        <p>One signature from you and the agent's key stops working.</p>
+        <button id="revoke" class="btn danger">Revoke with passkey</button>
+      </section>
+    </div>
+
+    <aside class="panel">
+      <dl class="stats">
+        <div><dt>Spent today</dt><dd id="spent">0</dd></div>
+        <div><dt>Daily limit</dt><dd id="limit">not set</dd></div>
+        <div><dt>Per payment</dt><dd id="cap">not set</dd></div>
+        <div><dt>Agent</dt><dd id="state">no budget</dd></div>
+      </dl>
+      <p id="busy" class="busy" role="status" aria-live="polite"></p>
+      <ol id="feed" class="feed" aria-live="polite"><li class="empty">Every payment and refusal shows up here.</li></ol>
+    </aside>
+  </div>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

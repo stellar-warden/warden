@@ -23,12 +23,18 @@ with a ready-to-sign raise proposal.
 | Limits come from a recorded flow plus headroom | `infer_adds_headroom_and_requires_duration` |
 | Webhook callbacks are HMAC-signed and a failed delivery never throws | `webhook_sink_signs_body`, `webhook_sink_failure_is_swallowed_and_logged`; the demo's receiver verifies each signature |
 | The CLI and MCP tools never sign for the owner or accept a secret | `cli_refuses_submit_because_it_never_signs_for_the_owner`, `mcp_build_grant_never_returns_a_secret` |
+| A passkey can own the account: on testnet, grant and revoke signed by a passkey were accepted by OZ's `webauthn` verifier, and the agent was paid, refused over its limit and refused after revoke | `examples/allowance/testnet-passkey-run.json`; encoding tests in `packages/allowance/src/__tests__/webauthn.test.ts`; `pnpm dev:demo` to try it in a browser |
 
 ## Honest limits
 
-- **One testnet run, one signer kind.** `testnet-run.json` is a single run with Ed25519 `External` signers for
-  both owner and agent, native XLM standing in for USDC. A passkey owner and an ML-DSA agent signer were
-  **not** run. The go/no-go note is `docs/superpowers/notes/2026-12-go-no-go.md`.
+- **Two recorded testnet runs.** `testnet-run.json` uses Ed25519 `External` signers for owner and agent.
+  `testnet-passkey-run.json` uses a passkey (P-256) owner and an Ed25519 agent. Native XLM stands in for USDC
+  in both. An ML-DSA agent signer was **not** run.
+- **What the passkey run covers.** The script signs with a software P-256 key, and the web page was driven in
+  Chrome with a virtual authenticator. No hardware key or phone has been tried. The verifier contract is OZ's
+  example `webauthn` verifier; it does not check the passkey's origin or relying-party id.
+- **The web demo is a demo.** The agent key and the fee key live in the page, so it shows what the account
+  enforces, not how to store an agent's key. Its contract ids are on testnet, which is reset from time to time.
 - **No balance floor.** An earlier design had the guard refuse a transfer that would leave the account below a
   minimum balance. On testnet that failed: the guard runs inside the token's own `transfer`, and reading the
   token's balance from there is a contract re-entry, which Soroban refuses (`Contract re-entry is not
@@ -40,10 +46,10 @@ with a ready-to-sign raise proposal.
   `spending_limit_changed`, one `context_rule_removed`, with the right totals) and `createWatcher` raised
   one soft-limit and one revoke callback, as expected. It has not run as a long-lived poller, and public RPC
   keeps events only for a short window, so that script works only soon after a run.
-- **No ML-DSA or passkey claim.** The signer kinds exist in the types and the grant builds an `External`
-  signer for any verifier you configure, but nothing here has been run with a post-quantum or passkey
-  signer. No "quantum" claim is made. If it is later demonstrated, the accurate wording is quantum-safe
-  authorization of spending, and the community ML-DSA verifier is unaudited.
+- **No ML-DSA claim.** The signer kind exists in the types and the grant builds an `External` signer for any
+  verifier you configure, but nothing here has been run with a post-quantum signer. No "quantum" claim is made.
+  If it is later demonstrated, the accurate wording is quantum-safe authorization of spending, and the
+  community ML-DSA verifier is unaudited.
 - **The offline demo's chain is simulated.** `pnpm demo:allowance` applies the reference evaluator. The
   differential test checks that evaluator against the contracts for the policy-level reasons only; `revoked`,
   `expired` and `wrong_signer` are decided by the account. The testnet run covers `revoked` and the two
