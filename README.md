@@ -47,6 +47,23 @@ Tools: `record_flow` · `propose_policy` · `refine_policy` · `explain_policy` 
 
 Headless equivalents: `warden record|propose|refine|explain|synth|test|install` (see `packages/cli`). The CLI also closes the loop the MCP server deliberately leaves open: `warden install --submit` signs the install as the owner and submits it, and `warden invoke` makes a call as the session key — printing `PERMITTED: tx <hash>` or `DENIED: <reason>`. Keys come from `WARDEN_OWNER_SECRET` / `WARDEN_SESSION_SECRET` / `WARDEN_FEE_SECRET` in the environment, never from flags.
 
+## Agent allowance (Stellar Hacks: Full Orbit)
+
+Let a user hand an AI agent a **capped, revocable allowance on their own smart account** — no separate agent wallet, no vault the funds move into. The agent gets its own key as an extra signer under a rule scoped to one token. The caps are checked by the account on-chain, so a leaked or misbehaving agent key cannot exceed them. When the agent hits a limit, or the owner revokes, the developer's code is told through SDK callbacks.
+
+```bash
+pnpm demo:allowance                                            # offline, ten steps, exits 0
+cargo test --manifest-path contracts/allowance-guard/Cargo.toml  # contract tests + differential test
+```
+
+- `contracts/allowance-guard` — an OpenZeppelin v0.8 policy for max per transaction, start ledger and an optional payee allowlist. The rolling cap reuses OZ's own `spending_limit`.
+- `packages/allowance` — `grant`, `raise`, `revoke`, `status` build unsigned transactions for the owner; `createAgent().pay()` simulates first and turns a refusal into a typed result plus a callback; a watcher and webhook/console sinks turn on-chain events into soft-limit and revoke callbacks.
+- `warden allow grant|raise|revoke|status` and the `allow_*` MCP tools. Nothing here signs for the owner.
+
+What is and is not proven is listed in [FULL_ORBIT.md](FULL_ORBIT.md); how to run and verify it is in [AGENTS.md](AGENTS.md). Testnet only. One real run against an OZ v0.8 account is recorded in [examples/allowance/testnet-run.json](examples/allowance/testnet-run.json), and a passkey-owner run in [testnet-passkey-run.json](examples/allowance/testnet-passkey-run.json). An ML-DSA agent has not been run.
+
+Try it in a browser: `pnpm build && pnpm dev:demo`, then create an account with a passkey, give the agent a budget and try to make it overspend.
+
 ## Layout
 
 ```
@@ -56,10 +73,13 @@ packages/synthesizer  infer · reference evaluator · deny-case generator · Rus
 packages/harness      writes generated crates, runs cargo test, parses results
 packages/mcp-server   the conversational front door (stdio MCP)
 packages/sdk          PolicySpec → compact on-chain rules + unsigned add_signer tx
-packages/cli          same pipeline, headless
+packages/cli          same pipeline, headless (plus `warden allow ...`)
+packages/allowance    agent allowance: grant/raise/revoke, agent.pay with callbacks, watcher, sinks
 contracts/policy-core         audited-once primitives: rolling counters, typed arg accessors
 contracts/smart-account-lite  reference custom account: __check_auth over compact rules (arg matches + rolling cap)
 contracts/fixtures            mock SEP-41 token + Blend-shaped pool for walkthroughs
+contracts/allowance-guard     OZ v0.8 policy: max per tx, start ledger, optional payee allowlist (own cargo workspace, soroban-sdk 28)
+examples/allowance            offline demo of the allowance flow
 examples/blend-yield-claim    full offline pipeline run (CI: `differential` job)
 ```
 

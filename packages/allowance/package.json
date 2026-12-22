@@ -1,0 +1,39 @@
+{
+  "name": "@stellar-warden/allowance",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stellar-warden/core": "workspace:*",
+    "@stellar-warden/sdk": "workspace:*",
+    "@stellar-warden/recorder": "workspace:*",
+    "@stellar/stellar-sdk": "^16.0.1",
+    "@stellar-warden/synthesizer": "workspace:*"
+  },
+  "description": "warden allowance: capped, revocable agent allowance on an OZ smart account, with callbacks when a spend is refused",
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stellar-warden/warden.git",
+    "directory": "packages/allowance"
+  },
+  "homepage": "https://github.com/stellar-warden/warden#readme",
+  "bugs": {
+    "url": "https://github.com/stellar-warden/warden/issues"
+  }
+}

@@ -13,6 +13,7 @@
  *   warden install  --recording <id> --submit          (owner signs + submits)
  *   warden invoke   --account C.. --contract C.. --method transfer --args '[...]'
  *                                                      (session key acts under the policy)
+ *   warden allow    grant|raise|revoke|status          (agent allowance; prints UNSIGNED xdr for the owner)
  *
  * Env: WARDEN_RPC_URL, WARDEN_NETWORK_PASSPHRASE, WARDEN_HOME,
  *      WARDEN_GENERATED_DIR, WARDEN_POLICY_CORE, ANTHROPIC_API_KEY (for --model)
@@ -22,6 +23,8 @@
  *      WARDEN_SESSION_SECRET  the agent's session key      (invoke)
  */
 import { runDemo } from "./demo.js";
+import { runAllow } from "./allow.js";
+import { rpcChain } from "@stellar-warden/allowance";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
@@ -167,6 +170,16 @@ async function main(): Promise<void> {
       if (hash) console.log(`PERMITTED: tx ${hash}`);
       break;
     }
+    case "allow": {
+      process.exitCode = await runAllow(
+        rest,
+        process.env,
+        rpcChain({ rpcUrl: RPC, networkPassphrase: PASSPHRASE }),
+        (l) => console.log(l),
+        (l) => console.error(l),
+      );
+      break;
+    }
     case "demo": {
       const r = await runDemo({ rpcUrl: RPC, passphrase: PASSPHRASE });
       console.log("\nwarden demo complete — policy enforced by consensus.");
@@ -174,7 +187,7 @@ async function main(): Promise<void> {
       break;
     }
     default:
-      console.log("commands: demo | record | propose | refine | explain | synth | test | install | invoke (see file header)");
+      console.log("commands: demo | record | propose | refine | explain | synth | test | install | invoke | allow (see file header)");
       process.exitCode = cmd ? 1 : 0;
   }
 }

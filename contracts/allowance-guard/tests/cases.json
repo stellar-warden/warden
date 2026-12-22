@@ -1,0 +1,341 @@
+{
+  "spec": {
+    "account": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "agentSigner": {
+      "kind": "ed25519",
+      "keyId": "agent-1"
+    },
+    "token": "CBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "maxPerTx": "100",
+    "durationLedgers": 500,
+    "rollingCap": {
+      "amount": "250",
+      "periodLedgers": 100
+    },
+    "startLedger": 900,
+    "payees": [
+      "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "CEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+    ]
+  },
+  "cases": [
+    {
+      "name": "permit_at_limit",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "permit_zero_amount",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "0",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "permit_at_valid_until",
+      "attempt": {
+        "ledger": 1000500,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "over_max_per_tx",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "101",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "over_max_per_tx"
+    },
+    {
+      "name": "wrong_function_approve",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "approve",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "wrong_function"
+    },
+    {
+      "name": "wrong_function_transfer_from",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer_from",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "wrong_function"
+    },
+    {
+      "name": "wrong_signer",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "intruder",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "wrong_signer"
+    },
+    {
+      "name": "revoked",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": true,
+        "grantLedger": 1000000
+      },
+      "expect": "revoked"
+    },
+    {
+      "name": "expired",
+      "attempt": {
+        "ledger": 1000501,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "expired"
+    },
+    {
+      "name": "negative_amount",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "-1",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "negative_amount"
+    },
+    {
+      "name": "over_rolling_cap",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "1",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [
+          {
+            "ledger": 1000000,
+            "amount": "250"
+          }
+        ],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "over_rolling_cap"
+    },
+    {
+      "name": "rolling_window_still_counts_one_ledger_before_eviction",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "1",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [
+          {
+            "ledger": 999901,
+            "amount": "250"
+          }
+        ],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "over_rolling_cap"
+    },
+    {
+      "name": "permit_after_window_evicts",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [
+          {
+            "ledger": 999900,
+            "amount": "250"
+          }
+        ],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "payee_not_allowed",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "payee_not_allowed"
+    },
+    {
+      "name": "payee_not_allowed_when_missing",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "payee_not_allowed"
+    },
+    {
+      "name": "permit_second_payee",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "permit_zero_amount_to_unlisted_payee",
+      "attempt": {
+        "ledger": 1000000,
+        "fn": "transfer",
+        "amount": "0",
+        "signer": "agent-1",
+        "to": "CFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "permit"
+    },
+    {
+      "name": "not_yet_valid",
+      "attempt": {
+        "ledger": 899,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "not_yet_valid"
+    },
+    {
+      "name": "permit_at_start_ledger",
+      "attempt": {
+        "ledger": 900,
+        "fn": "transfer",
+        "amount": "100",
+        "signer": "agent-1",
+        "to": "CDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+      },
+      "state": {
+        "spent": [],
+        "revoked": false,
+        "grantLedger": 1000000
+      },
+      "expect": "permit"
+    }
+  ]
+}

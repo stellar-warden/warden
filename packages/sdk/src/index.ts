@@ -155,12 +155,12 @@ export function buildInvokeTx(p: InvokeParams): Promise<string> {
 const BASE_FEE = 10_000;
 
 async function buildUnsignedInvoke(
-  p: { rpcUrl: string; networkPassphrase: string; source: string },
+  p: { rpcUrl: string; networkPassphrase: string; source: string; sequenceOffset?: number },
   call: xdr.Operation,
   what: string,
 ): Promise<string> {
   const cfg = { rpcUrl: p.rpcUrl };
-  const seq = await fetchSequence(cfg, p.source);
+  const seq = (BigInt(await fetchSequence(cfg, p.source)) + BigInt(p.sequenceOffset ?? 0)).toString();
   const tx = new TransactionBuilder(new Account(p.source, seq), {
     fee: BASE_FEE.toString(),
     networkPassphrase: p.networkPassphrase,
@@ -371,4 +371,14 @@ async function fetchSequence(cfg: { rpcUrl: string }, g: string): Promise<string
   const entry = res.entries?.[0];
   if (!entry) throw new Error(`source account ${g} not found on this network`);
   return xdr.LedgerEntryData.fromXDR(entry.xdr, "base64").account().seqNum().toString();
+}
+
+/** Build the UNSIGNED, simulation-assembled transaction for a contract call whose arguments are already ScVals. */
+export function buildUnsignedContractCall(
+  p: { rpcUrl: string; networkPassphrase: string; source: string; sequenceOffset?: number },
+  contract: string,
+  method: string,
+  args: xdr.ScVal[],
+): Promise<string> {
+  return buildUnsignedInvoke(p, new Contract(contract).call(method, ...args), method);
 }

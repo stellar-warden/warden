@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>warden: scoped keys for Stellar smart accounts</title>
+<meta name="description" content="Record a Stellar transaction once. warden turns it into an on-chain policy that permits exactly that flow, proves it with generated tests, and builds the install.">
+<meta property="og:title" content="warden: scoped keys for Stellar smart accounts">
+<meta property="og:description" content="Record a transaction once. Get an on-chain policy that permits exactly that, proven by tests and enforced by the network.">
+<meta property="og:image" content="img/rejected-tx.webp">
+<meta name="color-scheme" content="light dark">
+<link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Geist"; src: url("fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --bg: #f4f5f4;
+  --surface: #ebedeb;
+  --line: #d5d9d6;
+  --text: #121614;
+  --muted: #4d5752;
+  --accent: #0f7a4f;
+  --accent-ink: #f4f5f4;
+  --code-bg: #121614;
+  --code-text: #dfe6e2;
+  --code-muted: #8a9a92;
+  --code-accent: #5fd39a;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d100f;
+    --surface: #151a18;
+    --line: #26302c;
+    --text: #e6ebe8;
+    --muted: #9aa8a1;
+    --accent: #5fd39a;
+    --accent-ink: #0d100f;
+    --code-bg: #151a18;
+  }
+}
+
+* { box-sizing: border-box; }
+figure { margin: 0; }
+.hero > *, .trust > *, .use-grid > *, .roles > * { min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+code, pre, .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+/* nav */
+.nav { height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.brand { font-weight: 600; font-size: 19px; letter-spacing: -0.02em; text-decoration: none; }
+.nav ul { list-style: none; display: flex; gap: 28px; margin: 0; padding: 0; font-size: 15px; }
+.nav ul a { text-decoration: none; color: var(--muted); }
+.nav ul a:hover { color: var(--text); }
+
+/* hero */
+.hero {
+  display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center;
+  padding-top: 72px; padding-bottom: 96px;
+}
+h1 {
+  font-size: clamp(2.2rem, 4vw, 3.4rem); line-height: 1.05; letter-spacing: -0.035em;
+  font-weight: 600; margin: 0 0 22px; max-width: 18ch;
+}
+.lede { color: var(--muted); font-size: 19px; max-width: 46ch; margin: 0 0 34px; }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border-radius: 999px;
+  font-size: 15px; font-weight: 500; text-decoration: none; white-space: nowrap;
+  transition: transform .15s cubic-bezier(.16,1,.3,1), background-color .15s;
+}
+.btn:active { transform: translateY(1px) scale(.98); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-ghost { border: 1px solid var(--line); color: var(--text); }
+.btn-ghost:hover { background: var(--surface); }
+
+.policy {
+  background: var(--code-bg); color: var(--code-text); border-radius: var(--radius);
+  padding: 26px 26px 22px; font-size: 13.5px; line-height: 1.7; overflow-x: auto;
+  border: 1px solid var(--line);
+}
+.policy pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.policy .ok { color: var(--code-accent); }
+.policy .dim { color: var(--code-muted); }
+.policy figcaption { margin-top: 18px; padding-top: 14px; border-top: 1px solid #2a3430; font-family: "Geist", sans-serif; font-size: 13px; color: var(--code-muted); }
+
+/* proof */
+.proof { padding: 96px 0; border-top: 1px solid var(--line); }
+.eyebrow { font-family: "Geist Mono", monospace; font-size: 12.5px; text-transform: uppercase; letter-spacing: .14em; color: var(--accent); margin: 0 0 14px; }
+h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.1; letter-spacing: -0.03em; font-weight: 600; margin: 0 0 16px; max-width: 22ch; }
+.sub { color: var(--muted); max-width: 62ch; margin: 0 0 44px; }
+.shot { margin: 0 0 40px; }
+.shot img { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); aspect-ratio: 1600 / 550; }
+.shot figcaption { font-size: 14px; color: var(--muted); margin-top: 12px; }
+.txs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.tx { padding: 22px 22px 24px; text-decoration: none; display: block; transition: background-color .15s; }
+.tx + .tx { border-left: 1px solid var(--line); }
+.tx:hover { background: var(--surface); }
+.tx .verdict { font-family: "Geist Mono", monospace; font-size: 12.5px; letter-spacing: .06em; font-weight: 600; }
+.tx .verdict.yes { color: var(--accent); }
+.tx .verdict.no { color: var(--text); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.tx p { margin: 10px 0 14px; font-size: 15.5px; line-height: 1.45; }
+.tx .hash { font-family: "Geist Mono", monospace; font-size: 12.5px; color: var(--muted); }
+
+/* how */
+.how { padding: 96px 0; background: var(--surface); }
+.flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 32px; margin-top: 48px; }
+.flow h3 { font-size: 20px; letter-spacing: -0.02em; margin: 0 0 8px; font-weight: 600; }
+.flow p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.flow > div { border-top: 2px solid var(--text); padding-top: 18px; }
+.flow > div:last-child { border-top-color: var(--accent); }
+
+/* trust */
+.trust { padding-top: 96px; padding-bottom: 96px; display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; align-items: start; }
+.trust .sub { margin-bottom: 0; }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.role { background: var(--surface); border-radius: var(--radius); padding: 20px 20px 22px; }
+.role.wide { grid-column: span 2; background: transparent; border: 1px solid var(--line); }
+.role h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+.role p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.5; }
+
+/* use */
+.use { padding: 96px 0; border-top: 1px solid var(--line); }
+.use-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 44px; }
+.use-grid h3 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+.code { background: var(--code-bg); color: var(--code-text); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; font-size: 13.5px; line-height: 1.75; overflow-x: auto; margin: 0; }
+.code .dim { color: var(--code-muted); }
+.use-grid .note { font-size: 14.5px; color: var(--muted); margin: 14px 0 0; }
+
+/* footer */
+footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
+.foot { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; font-size: 15px; }
+.foot ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 24px; flex-wrap: wrap; }
+.foot a { color: var(--muted); text-decoration: none; }
+.foot a:hover { color: var(--text); }
+.foot p { margin: 0; color: var(--muted); }
+
+a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero > * { animation: rise .7s cubic-bezier(.16,1,.3,1) both; }
+  .hero > *:nth-child(2) { animation-delay: .08s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+}
+
+@media (max-width: 960px) {
+  .hero, .trust { grid-template-columns: 1fr; gap: 40px; }
+  .hero { padding-top: 40px; padding-bottom: 72px; }
+  .flow { grid-template-columns: 1fr 1fr; }
+  .txs { grid-template-columns: 1fr 1fr; }
+  .tx:nth-child(3) { border-left: 0; }
+  .tx:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .wrap { padding: 0 18px; }
+  .nav ul li:not(:last-child) { display: none; }
+  .flow, .txs, .use-grid, .roles { grid-template-columns: 1fr; }
+  .role.wide { grid-column: auto; }
+  .policy { font-size: 12.5px; padding: 20px 18px 18px; }
+  .policy pre { white-space: pre; word-break: normal; }
+  .tx + .tx { border-left: 0; border-top: 1px solid var(--line); }
+  .proof, .how, .use { padding: 64px 0; }
+  .trust { padding-top: 64px; padding-bottom: 64px; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap nav">
+  <a class="brand" href="./">warden</a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="#proof">Proof</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="https://github.com/stellar-warden/warden/blob/main/docs/ARCHITECTURE.md">Docs</a></li>
+      <li><a href="https://github.com/stellar-warden/warden">GitHub</a></li>
+      <li><a href="demo/">Try the demo</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <h1>Give an agent a key for one job only.</h1>
+      <p class="lede">Show warden a Stellar transaction once. It writes the on-chain rule that allows exactly that, and tests it.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="https://github.com/stellar-warden/warden">View on GitHub</a>
+        <a class="btn btn-ghost" href="#proof">See it on testnet</a>
+      </div>
+    </div>
+
+    <figure class="policy" aria-label="Example policy explanation produced by warden">
+<pre><code>Account CAMC…LTAS grants "payroll-agent" permission
+to do EXACTLY the following:
+
+  1. call CDGJ…3XZM::claim(2 args)
+     where arg0 ∈ {CAMC…LTAS}; arg1 == 3
+  2. call CAMY…4C64::transfer(3 args)
+     where arg0 ∈ {CAMC…LTAS};
+           arg1 ∈ {GBY3…B2EB, GAPU…IHTW};
+           <span class="ok">sum(arg2) ≤ 2400000000 per week</span>
+
+<span class="dim">Anything not listed above is DENIED, including the
+same functions with different arguments.</span></code></pre>
+      <figcaption>What the owner reads before signing. Real output from the offline example in the repo: claim yield, then pay two known contributors under a weekly cap.</figcaption>
+    </figure>
+  </section>
+
+  <section class="proof" id="proof">
+    <div class="wrap">
+      <p class="eyebrow">Live on Stellar testnet</p>
+      <h2>Rejected by the network, not by the app.</h2>
+      <p class="sub">A session key ran under an installed warden policy. Two calls inside the rules went through. A second payment that pushed the week over its cap was refused by the account contract during validation, so no client could have skipped the check.</p>
+
+      <figure class="shot">
+        <a href="https://stellar.expert/explorer/testnet/tx/f320d7111ae4e96a85fd17cfa4c86778edf6eeb4321ef3b876dd97c67c9bb984">
+          <img src="img/rejected-tx.webp" width="1600" height="550" loading="lazy" alt="Stellar Expert page for testnet transaction f320d711, status Failed, ledger 5072224: a transfer of 1200000000 from the smart account, refused by the account's policy.">
+        </a>
+        <figcaption>The over-cap payment on Stellar Expert. Status: Failed, ledger 5072224.</figcaption>
+      </figure>
+
+      <div class="txs">
+        <a class="tx" href="https://stellar.expert/explorer/testnet/tx/0fb75fa91f7a7e451195c48a50112456f43dec1ba7992d2c97bbd32b3ebf046f">
+          <span class="verdict yes">INSTALLED</span>
+          <p>Owner signs the policy onto the smart account.</p>
+          <span class="hash">0fb75fa9…</span>
+        </a>
+        <a class="tx" href="https://stellar.expert/explorer/testnet/tx/dffd3ce2ea2b7c796236aa9235af28399593b12d29a8f49c59cdc8e47d4a75b0">
+          <span class="verdict yes">PERMITTED</span>
+          <p>Session key claims yield from the pool.</p>
+          <span class="hash">dffd3ce2…</span>
+        </a>
+        <a class="tx" href="https://stellar.expert/explorer/testnet/tx/eb4aa4523ede3f49cbec78087c61384c8c832b738e464fdcf21d317660902f22">
+          <span class="verdict yes">PERMITTED</span>
+          <p>Pays a contributor 120, under the weekly cap of 150.</p>
+          <span class="hash">eb4aa452…</span>
+        </a>
+        <a class="tx" href="https://stellar.expert/explorer/testnet/tx/f320d7111ae4e96a85fd17cfa4c86778edf6eeb4321ef3b876dd97c67c9bb984">
+          <span class="verdict no">DENIED</span>
+          <p>A second 120 would make 240 for the week. Refused.</p>
+          <span class="hash">f320d711…</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="how" id="how">
+    <div class="wrap">
+      <h2>From one example to an enforced rule.</h2>
+      <div class="flow">
+        <div><h3>Record</h3><p>Simulate the flow you want to allow and capture exactly what it asks to authorize.</p></div>
+        <div><h3>Propose</h3><p>Infer the smallest rule set that covers it, and ask where a value should become a cap.</p></div>
+        <div><h3>Verify</h3><p>Generate permit and deny cases and run them against the compiled Rust policy.</p></div>
+        <div><h3>Install</h3><p>Build an unsigned transaction. The owner reads the plain-English policy and signs.</p></div>
+        <div><h3>Enforce</h3><p>The account contract checks every call the key makes. Anything off-script fails.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap trust">
+    <div>
+      <h2>The model proposes. It never signs.</h2>
+      <p class="sub">An AI can help decide how far to generalize a recording. Everything that grants authority is deterministic: schema checks, generated tests, and the chain itself.</p>
+    </div>
+    <div class="roles">
+      <div class="role"><h3>AI model</h3><p>Proposes and explains policies. Cannot hold keys, sign, or add calls the recording never made.</p></div>
+      <div class="role"><h3>Owner key</h3><p>The only key that can install a policy. Signs outside any model's reach.</p></div>
+      <div class="role"><h3>Session key</h3><p>Acts inside the installed rules. Anything else is refused by the protocol.</p></div>
+      <div class="role"><h3>Test harness</h3><p>Runs every permit and deny case against the compiled policy. CI fails on any mismatch.</p></div>
+      <div class="role wide"><h3>Deny by default</h3><p>A policy that silently allows extra calls cannot be expressed. Every argument needs an explicit rule, even if that rule is "any".</p></div>
+    </div>
+  </section>
+
+  <section class="use">
+    <div class="wrap">
+      <h2>Use it from Claude or the terminal.</h2>
+      <div class="use-grid">
+        <div>
+          <h3>Ask in plain language (MCP)</h3>
+<pre class="code"><code>"Record a transfer of 150 USDC from my account
+to Alice, propose a policy for my payroll agent's
+key, explain it, run the harness, and build the
+install transaction."</code></pre>
+          <p class="note">Tools: record_flow, propose_policy, refine_policy, explain_policy, synthesize_rust, run_harness, build_install_tx.</p>
+        </div>
+        <div>
+          <h3>Run it offline in two minutes</h3>
+<pre class="code"><code><span class="dim"># build and test the pipeline</span>
+pnpm install &amp;&amp; pnpm build &amp;&amp; pnpm test
+
+<span class="dim"># synthesize a policy from a recording</span>
+pnpm tsx examples/blend-yield-claim/make-recording.ts
+
+<span class="dim"># prove it under the real soroban-sdk</span>
+cargo test --manifest-path \
+  contracts/generated/warden_policy_blend/Cargo.toml</code></pre>
+          <p class="note">Headless: warden record, propose, refine, explain, synth, test, install.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <ul>
+      <li><a href="https://github.com/stellar-warden/warden">GitHub</a></li>
+      <li><a href="demo/">Try the demo</a></li>
+      <li><a href="https://github.com/stellar-warden/warden/blob/main/docs/ARCHITECTURE.md">Architecture</a></li>
+      <li><a href="https://github.com/stellar-warden/warden/blob/main/docs/RFP-MAPPING.md">Roadmap</a></li>
+      <li><a href="https://github.com/stellar-warden/warden/blob/main/examples/blend-yield-claim/README.md">Testnet walkthrough</a></li>
+    </ul>
+    <p>Apache-2.0. Built in the open.</p>
+  </div>
+</footer>
+
+</body>
+</html>

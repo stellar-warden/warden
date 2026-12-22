@@ -1,9 +1,11 @@
 node_modules/
 dist/
 target/
+site/demo/
 .warden/
 contracts/generated/*
 !contracts/generated/.gitkeep
 .env
 .turbo/
 plan.md
+contracts/allowance-guard/test_snapshots/
