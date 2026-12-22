@@ -1,4 +1,4 @@
-import { Account, Address, Contract, Keypair, Networks, Operation, StrKey, TransactionBuilder, hash, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, Keypair, Networks, Operation, StrKey, Transaction, TransactionBuilder, hash, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import { authDigest, countContexts, ed25519SmartAccountSigner, type Rpc } from "../signers.js";
 
@@ -86,6 +86,26 @@ describe("ed25519SmartAccountSigner", () => {
     expect(agent.verify(digest, Buffer.from(signersMap[0]!.val().bytes()))).toBe(true);
     // a different rule id must change the digest
     expect(authDigest(ACCOUNT, payload, [8]).equals(digest)).toBe(false);
+  });
+
+  it("counts the simulated resource fee once, so an expensive call still fits in a transaction", async () => {
+    const fee = Keypair.random();
+    // above half of uint32: counted twice it cannot be encoded at all
+    const resourceFee = "2454710907";
+    const rpc: Rpc = {
+      latestLedger: async () => 1000,
+      simulate: async () => ({
+        transactionData: new xdr.SorobanTransactionData({
+          ext: new xdr.SorobanTransactionDataExt(0),
+          resources: new xdr.SorobanResources({ footprint: new xdr.LedgerFootprint({ readOnly: [], readWrite: [] }), instructions: 1, diskReadBytes: 0, writeBytes: 0 }),
+          resourceFee: xdr.Int64.fromString(resourceFee),
+        }).toXDR("base64"),
+        minResourceFee: resourceFee,
+      }),
+    };
+    const sign = ed25519SmartAccountSigner({ rpc, networkPassphrase: Networks.TESTNET, account: ACCOUNT, ruleId: 1, verifier: VERIFIER, signer: Keypair.random(), feeSigner: fee });
+    const out = TransactionBuilder.fromXDR(await sign(unsignedTransfer(fee)), Networks.TESTNET) as Transaction;
+    expect(out.fee).toBe((10_000 + Number(resourceFee)).toString());
   });
 
   it("rethrows a simulation refusal with the contract error text", async () => {

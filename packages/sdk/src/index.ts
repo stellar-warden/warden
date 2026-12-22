@@ -177,7 +177,8 @@ async function buildUnsignedInvoke(
   const op = tx.operations[0] as Operation.InvokeHostFunction;
   const auth = (sim.results?.[0]?.auth ?? []).map((b) => xdr.SorobanAuthorizationEntry.fromXDR(b, "base64"));
   const assembled = TransactionBuilder.cloneFrom(tx, {
-    fee: (BASE_FEE + Number(sim.minResourceFee)).toString(),
+    // inclusion fee only: build() adds the resource fee carried in sorobanData
+    fee: BASE_FEE.toString(),
     sorobanData: xdr.SorobanTransactionData.fromXDR(sim.transactionData, "base64"),
   })
     .clearOperations()
@@ -236,7 +237,8 @@ export async function signSmartAccountTx(p: SignParams): Promise<string> {
     throw new Error("simulation returned no transactionData");
 
   const final = TransactionBuilder.cloneFrom(withAuth, {
-    fee: (BASE_FEE + Number(sim.minResourceFee)).toString(),
+    // inclusion fee only: build() adds the resource fee carried in sorobanData
+    fee: BASE_FEE.toString(),
     sorobanData: xdr.SorobanTransactionData.fromXDR(sim.transactionData, "base64"),
   }).build();
   final.sign(p.feeSigner);

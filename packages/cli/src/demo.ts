@@ -288,7 +288,8 @@ class Chain {
       tx = await build(Operation.invokeHostFunction({ func: fn, auth: recorded }));
     }
     const assembled = TransactionBuilder.cloneFrom(tx, {
-      fee: (Number(tx.fee) + Number(sim.minResourceFee)).toString(),
+      // inclusion fee only: build() adds the resource fee carried in sorobanData
+      fee: tx.fee,
       sorobanData: xdr.SorobanTransactionData.fromXDR(sim.transactionData, "base64"),
     }).build();
     assembled.sign(this.fee);

@@ -9,7 +9,7 @@ pnpm install --frozen-lockfile
 pnpm build
 pnpm test
 ```
-Expected: every package passes. The allowance-related counts: core 10, synthesizer 25, allowance 55, cli 8,
+Expected: every package passes. The allowance-related counts: core 10, synthesizer 25, allowance 56, cli 8,
 mcp-server 6, examples 2 tests.
 
 ```bash

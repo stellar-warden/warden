@@ -181,7 +181,8 @@ function externalSigner(
     if (sim.error) throw new Error(sim.error);
     if (!sim.transactionData || sim.minResourceFee === undefined) throw new Error("simulation returned no transactionData");
     const final = TransactionBuilder.cloneFrom(withAuth, {
-      fee: (BASE_FEE + Number(sim.minResourceFee)).toString(),
+      // inclusion fee only: build() adds the resource fee carried in sorobanData
+      fee: BASE_FEE.toString(),
       sorobanData: xdr.SorobanTransactionData.fromXDR(sim.transactionData, "base64"),
     }).build();
     final.sign(o.feeSigner);
