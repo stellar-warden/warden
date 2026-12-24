@@ -9,3 +9,4 @@ contracts/generated/*
 .turbo/
 plan.md
 contracts/allowance-guard/test_snapshots/
+contracts/wallet-allowance/test_snapshots/

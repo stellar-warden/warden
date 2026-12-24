@@ -12,5 +12,11 @@ export default defineConfig({
     alias: [{ find: /^node:(net|fs|crypto)$/, replacement: here("./node-shim.ts") }],
   },
   define: { global: "globalThis" },
-  build: { outDir: here("../../../site/demo"), emptyOutDir: true, target: "es2022", chunkSizeWarningLimit: 2000 },
+  build: {
+    outDir: here("../../../site/demo"),
+    emptyOutDir: true,
+    target: "es2022",
+    chunkSizeWarningLimit: 2000,
+    rollupOptions: { input: { passkey: here("index.html"), wallet: here("wallet/index.html") } },
+  },
 });

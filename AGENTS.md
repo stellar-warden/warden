@@ -9,7 +9,7 @@ pnpm install --frozen-lockfile
 pnpm build
 pnpm test
 ```
-Expected: every package passes. The allowance-related counts: core 10, synthesizer 25, allowance 56, cli 8,
+Expected: every package passes. The allowance-related counts: core 10, synthesizer 25, allowance 58, cli 8,
 mcp-server 6, examples 2 tests.
 
 ```bash
@@ -18,6 +18,12 @@ cargo test --manifest-path contracts/allowance-guard/Cargo.toml
 Expected: `29 passed` (unit tests in `src/test.rs`) and `1 passed` (`tests/differential.rs`, which replays
 `tests/cases.json` against OZ's `spending_limit` and `allowance-guard`; 16 cases replayed, 3 account-level
 cases skipped on purpose).
+
+```bash
+cargo test --manifest-path contracts/wallet-allowance/Cargo.toml
+```
+Expected: `12 passed`. `pnpm tsx examples/wallet-allowance/testnet.ts` repeats the testnet run (needs the
+network, the `stellar` CLI and `stellar contract build` in `contracts/wallet-allowance`).
 
 ```bash
 pnpm demo:allowance

@@ -1,0 +1,64 @@
+{
+  "network": "testnet",
+  "at": "2026-12-22T20:09:45.053Z",
+  "contract": "CBDKRHSPAE2VZ5SZLEGI45CQ4WOPKSTBLNK6H776YTMRBHBQYKSSLFIT",
+  "owner": "GBRF5UPCE6FTN5WYDHOGEBF226XISRAIG4AG5Q3K4DIRSIZWZL22IXOE",
+  "agent": "GDESQHNYGNDL3D6NVWAUBKN4LYDM6MMCB3PB5XQ6ZCVC5FIRRIU25C2M",
+  "steps": [
+    {
+      "title": "owner grants with one signature",
+      "ok": true,
+      "detail": "5 XLM per payment, 12 XLM per day, shop only, 100 XLM total",
+      "hash": "ceb53f379897a2dddef8190c3a6b6b27406c5ec34147e43d8c9c4a276b5c45f6"
+    },
+    {
+      "title": "agent pays the shop 4",
+      "ok": true,
+      "detail": "paid 4 XLM from the owner's wallet",
+      "hash": "53ed84208eda4b0cdb5ded1b85a5e36ca224b060d53c002d80c3555f99b37354"
+    },
+    {
+      "title": "20 is over the per-payment limit",
+      "ok": true,
+      "detail": "refused #104 over the per-payment limit"
+    },
+    {
+      "title": "a stranger is not a payee",
+      "ok": true,
+      "detail": "refused #106 payee not allowed"
+    },
+    {
+      "title": "agent pays the shop 4 again",
+      "ok": true,
+      "detail": "paid 4 XLM from the owner's wallet",
+      "hash": "98a0783cd87588ca808ea10180b407228f4089ef8aed5c52b4ee98fc1aa404fb"
+    },
+    {
+      "title": "agent pays the shop 4 a third time",
+      "ok": true,
+      "detail": "paid 4 XLM from the owner's wallet",
+      "hash": "32c467267dbaa30653af8ec58463f37e119c65a7df131267f1d0ede3a123a1df"
+    },
+    {
+      "title": "a fourth 4 passes the daily limit",
+      "ok": true,
+      "detail": "refused #105 over the limit for this period"
+    },
+    {
+      "title": "contract reports spent today",
+      "ok": true,
+      "detail": "120000000 stroops"
+    },
+    {
+      "title": "owner revokes with one signature",
+      "ok": true,
+      "detail": "rules removed, token approval set to 0",
+      "hash": "4f13c59c10e5297cfc60d8b859253ef5c5fef18ddde322c6cff3d3207e1f9a17"
+    },
+    {
+      "title": "a payment after revoke",
+      "ok": true,
+      "detail": "refused #101 no allowance"
+    }
+  ]
+}

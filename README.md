@@ -62,6 +62,8 @@ cargo test --manifest-path contracts/allowance-guard/Cargo.toml  # contract test
 
 What is and is not proven is listed in [FULL_ORBIT.md](FULL_ORBIT.md); how to run and verify it is in [AGENTS.md](AGENTS.md). Testnet only. One real run against an OZ v0.8 account is recorded in [examples/allowance/testnet-run.json](examples/allowance/testnet-run.json), and a passkey-owner run in [testnet-passkey-run.json](examples/allowance/testnet-passkey-run.json). An ML-DSA agent has not been run.
 
+Already have a Stellar wallet? `contracts/wallet-allowance` gives an agent the same kind of limits over a classic `G...` account with one signature; the money stays in the wallet. The demo page for it is at `/wallet/`.
+
 Try it in a browser: `pnpm build && pnpm dev:demo`, then create an account with a passkey, give the agent a budget and try to make it overspend.
 
 ## Layout
@@ -78,6 +80,7 @@ packages/allowance    agent allowance: grant/raise/revoke, agent.pay with callba
 contracts/policy-core         audited-once primitives: rolling counters, typed arg accessors
 contracts/smart-account-lite  reference custom account: __check_auth over compact rules (arg matches + rolling cap)
 contracts/fixtures            mock SEP-41 token + Blend-shaped pool for walkthroughs
+contracts/wallet-allowance    allowance from a classic wallet (own cargo workspace, soroban-sdk 28)
 contracts/allowance-guard     OZ v0.8 policy: max per tx, start ledger, optional payee allowlist (own cargo workspace, soroban-sdk 28)
 examples/allowance            offline demo of the allowance flow
 examples/blend-yield-claim    full offline pipeline run (CI: `differential` job)

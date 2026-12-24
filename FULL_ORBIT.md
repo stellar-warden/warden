@@ -8,6 +8,10 @@ user's own OpenZeppelin v0.8 smart account. No separate agent wallet. The caps a
 on-chain; SDK callbacks tell the developer when the agent hits a limit, the grant ends or the owner revokes,
 with a ready-to-sign raise proposal.
 
+**Second mode: your existing wallet.** For a classic `G...` account there is `wallet-allowance`, a contract the
+owner approves with one signature. The money stays in the wallet; the agent pays through the contract with
+`transfer_from`, inside a per-payment cap, a rolling cap, a total, an expiry and an optional payee list.
+
 ## Claims and how to check each
 
 | Claim | Check |
@@ -24,8 +28,19 @@ with a ready-to-sign raise proposal.
 | Webhook callbacks are HMAC-signed and a failed delivery never throws | `webhook_sink_signs_body`, `webhook_sink_failure_is_swallowed_and_logged`; the demo's receiver verifies each signature |
 | The CLI and MCP tools never sign for the owner or accept a secret | `cli_refuses_submit_because_it_never_signs_for_the_owner`, `mcp_build_grant_never_returns_a_secret` |
 | A passkey can own the account: on testnet, grant and revoke signed by a passkey were accepted by OZ's `webauthn` verifier, and the agent was paid, refused over its limit and refused after revoke | `examples/allowance/testnet-passkey-run.json`; encoding tests in `packages/allowance/src/__tests__/webauthn.test.ts`; `pnpm dev:demo` to try it in a browser |
+| From a classic wallet: one owner signature stores the rules and approves the contract on the token; only the named agent can pay; per-payment, rolling, total, expiry and payee rules refuse and move nothing; revoke sets the approval to zero | `contracts/wallet-allowance/src/test.rs` (12 tests, including `one_owner_signature_covers_both_the_rules_and_the_token_approval`) |
+| The same on testnet with XLM: payments leave the owner's own account; over the per-payment limit (104), a stranger (106), over the day (105) and after revoke (101) are refused | `examples/wallet-allowance/testnet-run.json` (10 steps); `pnpm tsx examples/wallet-allowance/testnet.ts` repeats it |
 
 ## Honest limits
+
+- **The wallet mode was not tried with a real wallet.** The testnet script signs with a plain keypair, and the
+  web page was driven with a stand-in that answers Freighter's browser messages. Neither the Freighter
+  extension nor LOBSTR has been tried. Phone connection (WalletConnect) is off until a project id is set in
+  `examples/allowance/web/testnet.json`.
+- **The wallet contract is new and unaudited.** Testnet only, XLM in the demo. One allowance per wallet and
+  token; at most 64 payments inside one period. It has no admin and no upgrade path.
+- **A wallet allowance is a token approval.** While it lasts, the contract may move up to the remaining total
+  from the wallet, only as the stored rules say.
 
 - **Two recorded testnet runs.** `testnet-run.json` uses Ed25519 `External` signers for owner and agent.
   `testnet-passkey-run.json` uses a passkey (P-256) owner and an Ed25519 agent. Native XLM stands in for USDC

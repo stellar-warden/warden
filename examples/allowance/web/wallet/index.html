@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warden Allowance: let an agent spend from your wallet, within limits</title>
+<meta name="description" content="Try it on Stellar testnet: connect your wallet, sign once, and an agent can pay inside the limits you set.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="../../">warden</a>
+  <a class="mode" href="../">Try with a passkey</a>
+  <span class="net">Stellar testnet. No real money.</span>
+</header>
+
+<main class="wrap">
+  <h1>Let an agent spend from your wallet, within limits.</h1>
+  <p class="lede">Your money stays in your wallet. Sign once to set the rules, and switch it off whenever you like.</p>
+
+  <div class="layout">
+    <div class="steps">
+      <section id="s-connect" class="step">
+        <h2>Your wallet</h2>
+        <p>Set it to Stellar testnet first. An empty testnet account gets free test money.</p>
+        <div class="row">
+          <button class="btn primary" id="freighter">Connect Freighter</button>
+          <button class="btn" id="lobstr">Connect LOBSTR on phone</button>
+        </div>
+        <p id="lobstr-note" class="hint" hidden></p>
+        <div id="qr" class="qr" hidden></div>
+        <p id="address" class="address" hidden></p>
+      </section>
+
+      <section id="s-grant" class="step" data-off>
+        <h2>The rules</h2>
+        <p>The agent may pay one address, for one day, inside these numbers.</p>
+        <form id="grant-form">
+          <label>Most per payment (XLM)<input id="per-payment" inputmode="decimal" value="5" required></label>
+          <label>Most per day (XLM)<input id="per-day" inputmode="decimal" value="12" required></label>
+          <label>Most in total (XLM)<input id="total" inputmode="decimal" value="50" required></label>
+          <label>Who it may pay<input id="payee" spellcheck="false" autocomplete="off"><span class="hint">A G... address. Leave empty for a test shop.</span></label>
+          <button class="btn primary">Sign with my wallet</button>
+        </form>
+      </section>
+
+      <section id="s-agent" class="step" data-off>
+        <h2>The agent spends</h2>
+        <p>No wallet popup here. The agent signs with its own key.</p>
+        <form id="pay-form" class="stack">
+          <label>Pay to<input id="to" spellcheck="false" autocomplete="off" required></label>
+          <label>Amount (XLM)<input id="amount" inputmode="decimal" value="4" required></label>
+          <div class="row">
+            <button class="btn primary">Let the agent pay</button>
+            <button class="btn" type="button" id="stranger">Try paying a stranger 1</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="s-revoke" class="step" data-off>
+        <h2>Switch it off</h2>
+        <p>One signature and the agent can take nothing more.</p>
+        <button id="revoke" class="btn danger">Revoke with my wallet</button>
+      </section>
+    </div>
+
+    <aside class="panel">
+      <dl class="stats">
+        <div><dt>In your wallet</dt><dd id="balance">-</dd></div>
+        <div><dt>Spent today</dt><dd id="spent">0</dd></div>
+        <div><dt>Daily limit</dt><dd id="limit">not set</dd></div>
+        <div><dt>Agent</dt><dd id="state">no rules</dd></div>
+      </dl>
+      <p id="busy" class="busy" role="status" aria-live="polite"></p>
+      <ol id="feed" class="feed" aria-live="polite"><li class="empty">Every payment and refusal shows up here.</li></ol>
+    </aside>
+  </div>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>
