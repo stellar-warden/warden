@@ -1,64 +1,104 @@
 {
   "network": "testnet",
-  "at": "2026-12-22T20:09:45.053Z",
+  "at": "2026-12-24T19:45:47.025Z",
   "contract": "CBDKRHSPAE2VZ5SZLEGI45CQ4WOPKSTBLNK6H776YTMRBHBQYKSSLFIT",
-  "owner": "GBRF5UPCE6FTN5WYDHOGEBF226XISRAIG4AG5Q3K4DIRSIZWZL22IXOE",
-  "agent": "GDESQHNYGNDL3D6NVWAUBKN4LYDM6MMCB3PB5XQ6ZCVC5FIRRIU25C2M",
+  "token": "USDC CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "owner": "GCWLTTPDZP3CHRJ7ZJBTISEM7KZUSV564QUMZDBNYBWTD7TZHHV25XSA",
+  "agent": "GB52OH623NORCUAW5MVBUE5O4SOIU2MJ57RQT3P4HZZHRTVUQOEQHUNQ",
   "steps": [
+    {
+      "title": "owner buys 20 test USDC with test XLM",
+      "ok": true,
+      "detail": "on the network's own exchange",
+      "hash": "8f17a22adcc5514416303c5ee8d8de892d4b15e1b2c52824dec399104bfcb72c"
+    },
     {
       "title": "owner grants with one signature",
       "ok": true,
-      "detail": "5 XLM per payment, 12 XLM per day, shop only, 100 XLM total",
-      "hash": "ceb53f379897a2dddef8190c3a6b6b27406c5ec34147e43d8c9c4a276b5c45f6"
+      "detail": "1 USDC per payment, 3 USDC per day, shop only, 10 USDC total",
+      "hash": "1650a3011a5decef87c934a729565be2a069011562b4eb1e8b3321972622ae94"
     },
     {
-      "title": "agent pays the shop 4",
+      "title": "agent pays the shop 1",
       "ok": true,
-      "detail": "paid 4 XLM from the owner's wallet",
-      "hash": "53ed84208eda4b0cdb5ded1b85a5e36ca224b060d53c002d80c3555f99b37354"
+      "detail": "paid 1 USDC from the owner's wallet",
+      "hash": "fd25cb6865dfd3cf527e7844348ad9c148eb05a78f5d3f05b9333baed9aac7db"
     },
     {
-      "title": "20 is over the per-payment limit",
+      "title": "5 is over the per-payment limit",
       "ok": true,
-      "detail": "refused #104 over the per-payment limit"
+      "detail": "refused #104 over the per-payment limit",
+      "failedHash": "c0ac7315c6c479b39e898bdea48590c51fc1484b1d26a87dff36fe9f7c223d88"
     },
     {
       "title": "a stranger is not a payee",
       "ok": true,
-      "detail": "refused #106 payee not allowed"
+      "detail": "refused #106 payee not allowed",
+      "failedHash": "fbd86b95a3a373a6e28c7f8eb18cb02be90a4bcab8b18d76bf692e96a1c75bfa"
     },
     {
-      "title": "agent pays the shop 4 again",
+      "title": "agent pays the shop 1 again",
       "ok": true,
-      "detail": "paid 4 XLM from the owner's wallet",
-      "hash": "98a0783cd87588ca808ea10180b407228f4089ef8aed5c52b4ee98fc1aa404fb"
+      "detail": "paid 1 USDC from the owner's wallet",
+      "hash": "9f5998182f6e047854a8ad2e18f0fef758c819c3bb9964d1b551e6b2632728a4"
     },
     {
-      "title": "agent pays the shop 4 a third time",
+      "title": "agent pays the shop 1 a third time",
       "ok": true,
-      "detail": "paid 4 XLM from the owner's wallet",
-      "hash": "32c467267dbaa30653af8ec58463f37e119c65a7df131267f1d0ede3a123a1df"
+      "detail": "paid 1 USDC from the owner's wallet",
+      "hash": "f54b2d452871db5dc5a3f66a4907fbc1103100d073d0a5e1119c1014d0966a53"
     },
     {
-      "title": "a fourth 4 passes the daily limit",
+      "title": "a fourth 1 passes the daily limit",
       "ok": true,
-      "detail": "refused #105 over the limit for this period"
+      "detail": "refused #105 over the limit for this period",
+      "failedHash": "bae5fd26dc98e6227a7607d6f3f60c12ad9eddd42947c126b4393175cb456020"
     },
     {
       "title": "contract reports spent today",
       "ok": true,
-      "detail": "120000000 stroops"
+      "detail": "30000000 base units"
+    },
+    {
+      "title": "owner grants a 2-minute limit to try the reset trick",
+      "ok": true,
+      "detail": "2 USDC per 24 ledgers",
+      "hash": "5468848f1bfc23694c4946fe7d6539a1232914d2ebe6b0cf1680865221bb5f07"
+    },
+    {
+      "title": "the whole limit is spent just before a reset",
+      "ok": true,
+      "detail": "ledger 6423549; a limit that resets would start again at 6423552",
+      "hash": "717c1461c753af37afc744b2dedd3bc850bb5966a809f9ee314c4309f432e743"
+    },
+    {
+      "title": "spending it again just after the reset is refused",
+      "ok": true,
+      "detail": "ledger 6423552: refused #105; a limit that resets would have paid",
+      "failedHash": "f066889cf538df52654a74d1da5e0fe162113a0aaa3e7f69f99fc4210f602831"
+    },
+    {
+      "title": "a full 2 minutes after the first payment, the agent can pay again",
+      "ok": true,
+      "detail": "paid 2 USDC from the owner's wallet",
+      "hash": "295972344d5038209e5cdb27ba0ce08824622852efa5d4610fe8a89693ddb663"
     },
     {
       "title": "owner revokes with one signature",
       "ok": true,
       "detail": "rules removed, token approval set to 0",
-      "hash": "4f13c59c10e5297cfc60d8b859253ef5c5fef18ddde322c6cff3d3207e1f9a17"
+      "hash": "372c46241e766912c5c2b93c5c877b2aca326f3a0d3eea438dabec0e035d7c8a"
     },
     {
       "title": "a payment after revoke",
       "ok": true,
-      "detail": "refused #101 no allowance"
+      "detail": "refused #101 no allowance",
+      "failedHash": "ce05672cae492886a38fc68f35fb51f85fbb2822818ee8b0ea69376998e99094"
+    },
+    {
+      "title": "the rest never left the owner's wallet",
+      "ok": true,
+      "detail": "13 of 20 USDC"
     }
   ]
 }

@@ -103,6 +103,27 @@ fn the_period_limit_rolls() {
     assert_eq!(f.pay(&f.shop, 1), Err(Error::OverPeriod));
 }
 
+/// A limit that starts again at fixed times lets an agent spend it all just before the reset and all of it
+/// again just after. This one counts back from now, so the second round is refused until a full period passes.
+#[test]
+fn spending_the_limit_twice_around_a_reset_is_refused() {
+    let f = setup();
+    f.grant();
+    let reset = 2 * DAY;
+    f.e.ledger().set_sequence_number(reset - 1);
+    for amount in [5, 5, 2] {
+        assert_eq!(f.pay(&f.shop, amount), Ok(()));
+    }
+    // one ledger later a counter keyed by `ledger / DAY` would be back at zero
+    assert_ne!((reset - 1) / DAY, reset / DAY);
+    f.e.ledger().set_sequence_number(reset);
+    assert_eq!(f.pay(&f.shop, 1), Err(Error::OverPeriod));
+    assert_eq!(f.tok().balance(&f.shop), 12);
+
+    f.e.ledger().set_sequence_number(reset - 1 + DAY);
+    assert_eq!(f.pay(&f.shop, 1), Ok(()));
+}
+
 /// Every payment adds one record, in the same ledger or not. Merging by ledger made the write size depend
 /// on when the transaction landed, so it could need more bytes than its simulation declared (seen on testnet).
 #[test]

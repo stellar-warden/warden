@@ -1,4 +1,4 @@
-/** The two ways to sign: the Freighter extension, or a phone wallet (LOBSTR) over WalletConnect. */
+/** The two ways to sign: the Varial extension (called Freighter until October 2026), or a phone wallet (LOBSTR) over WalletConnect. */
 import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Networks } from "@stellar/stellar-sdk";
 
@@ -8,16 +8,16 @@ export interface Wallet {
   sign(xdr: string): Promise<string>;
 }
 
-export async function connectFreighter(): Promise<Wallet> {
-  if (!(await isConnected()).isConnected) throw new Error("Freighter was not found in this browser");
+export async function connectVarial(): Promise<Wallet> {
+  if (!(await isConnected()).isConnected) throw new Error("Varial (formerly Freighter) was not found in this browser");
   const access = await requestAccess();
   if (access.error) throw new Error(access.error.message);
   const net = await getNetworkDetails();
   if (net.error) throw new Error(net.error.message);
-  if (net.networkPassphrase !== Networks.TESTNET) throw new Error("switch Freighter to Test Net, then connect again");
+  if (net.networkPassphrase !== Networks.TESTNET) throw new Error("switch Varial to Test Net, then connect again");
   const address = access.address;
   return {
-    name: "Freighter",
+    name: "Varial",
     address,
     async sign(xdr) {
       const r = await signTransaction(xdr, { networkPassphrase: Networks.TESTNET, address });

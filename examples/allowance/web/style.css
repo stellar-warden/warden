@@ -20,7 +20,7 @@ form.stack { grid-template-columns:1fr; }
 .qr { margin-top:16px; background:#fff; color:#121614; border-radius:var(--radius); padding:14px; max-width:280px; }
 .qr canvas { display:block; width:100% !important; height:auto !important; }
 .qr a { display:block; margin-top:8px; font-size:14px; color:#0f7a4f; }
-h1 { font-size:clamp(2rem,4vw,3rem); line-height:1.08; letter-spacing:-.035em; font-weight:600; margin:40px 0 14px; }
+h1 { font-size:clamp(2rem,4vw,3rem); line-height:1.08; letter-spacing:-.035em; font-weight:600; margin:40px 0 14px; text-wrap:balance; }
 .lede { color:var(--muted); max-width:54ch; margin:0 0 44px; }
 .layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:56px; align-items:start; padding-bottom:96px; }
 .step { border-top:1px solid var(--line); padding:26px 0 30px; transition:opacity .25s; }

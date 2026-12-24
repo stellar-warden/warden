@@ -1,6 +1,6 @@
 export const toStroops = (xlm: string): string => {
   const m = /^(\d+)(?:\.(\d{1,7}))?$/.exec(xlm.trim());
-  if (!m) throw new Error(`"${xlm}" is not an XLM amount`);
+  if (!m) throw new Error(`"${xlm}" is not an amount`);
   return (BigInt(m[1]!) * 10_000_000n + BigInt((m[2] ?? "").padEnd(7, "0"))).toString();
 };
 export const toXlm = (stroops: string | bigint): string => {
