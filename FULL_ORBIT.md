@@ -36,10 +36,10 @@ with a ready-to-sign raise proposal.
 
 ## Honest limits
 
-- **The wallet mode was not tried with a real wallet.** The testnet script signs with a plain keypair, and the
-  web page was driven with a stand-in that answers the extension's browser messages. Neither the Varial
-  (formerly Freighter) extension nor LOBSTR has been tried. Phone connection (WalletConnect) is off until a project id is set in
-  `examples/allowance/web/testnet.json`.
+- **Only one real wallet was tried.** The page ran end to end with the Varial (formerly Freighter) 5.55.0
+  extension, in an automated browser with a new test account (`examples/wallet-allowance/varial-run.json`).
+  The testnet script signs with a plain keypair. LOBSTR has not been tried: phone connection (WalletConnect)
+  is off until a project id is set in `examples/allowance/web/testnet.json`.
 - **The wallet contract is new and unaudited.** Testnet only. One allowance per wallet and
   token; at most 64 payments inside one period. It has no admin and no upgrade path.
 - **A wallet allowance is a token approval.** While it lasts, the contract may move up to the remaining total

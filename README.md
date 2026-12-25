@@ -50,7 +50,8 @@ Refused payments were sent to the network anyway, so each has a failed transacti
 
 - **Real:** the contract, its rules and every transaction above, on Stellar testnet with Circle's test USDC.
 - **Stand-in:** the "agent" is a key that pays when you press a button. No AI model decides anything here.
-- **Not done:** no audit and no mainnet. Neither the Varial (formerly Freighter) extension nor LOBSTR has been tried yet; the page was driven with a stand-in that answers as the extension does.
+- **Tried with a real wallet:** the whole page, from connecting to revoking, ran with the Varial (formerly Freighter) extension on testnet, in an automated browser with a new test account ([the run](examples/wallet-allowance/varial-run.json)).
+- **Not done:** no audit and no mainnet. LOBSTR on a phone has not been tried.
 - **Not possible yet:** paying an x402 website straight from the wallet allowance. x402 accepts only a plain token transfer signed by the payer, and this contract makes the transfer for the agent.
 
 ## Second mode: smart accounts
