@@ -8,3 +8,4 @@ export * from "./duration.js";
 export * from "./env.js";
 export * from "./signers.js";
 export * from "./webauthn.js";
+export * from "./wallet.js";

@@ -3,7 +3,13 @@
 Everything since tag `full-orbit-start` (`git diff full-orbit-start`). Work on Warden's earlier policy
 builder (record a flow, synthesize a policy) predates it and is not part of this entry.
 
-**What it is.** A developer gives an AI agent a capped, revocable allowance as an extra signer on the
+**What it is.** Give an AI agent an allowance from the wallet you already have. For a classic `G...` account there
+is `wallet-allowance`, a contract the owner approves with one signature. The money stays in the wallet; the agent
+pays through the contract with `transfer_from`, inside a per-payment cap, a rolling cap, a total, an expiry and an
+optional payee list. The rolling cap counts back from the current ledger, so it has no reset an agent could spend
+on both sides of.
+
+**Second mode: smart accounts.** A developer gives an AI agent a capped, revocable allowance as an extra signer on the
 user's own OpenZeppelin v0.8 smart account. No separate agent wallet. The caps are enforced by the account
 on-chain; SDK callbacks tell the developer when the agent hits a limit, the grant ends or the owner revokes,
 with a ready-to-sign raise proposal.
@@ -24,10 +30,26 @@ with a ready-to-sign raise proposal.
 | Webhook callbacks are HMAC-signed and a failed delivery never throws | `webhook_sink_signs_body`, `webhook_sink_failure_is_swallowed_and_logged`; the demo's receiver verifies each signature |
 | The CLI and MCP tools never sign for the owner or accept a secret | `cli_refuses_submit_because_it_never_signs_for_the_owner`, `mcp_build_grant_never_returns_a_secret` |
 | A passkey can own the account: on testnet, grant and revoke signed by a passkey were accepted by OZ's `webauthn` verifier, and the agent was paid, refused over its limit and refused after revoke | `examples/allowance/testnet-passkey-run.json`; encoding tests in `packages/allowance/src/__tests__/webauthn.test.ts`; `pnpm dev:demo` to try it in a browser |
+| From a classic wallet: one owner signature stores the rules and approves the contract on the token; only the named agent can pay; per-payment, rolling, total, expiry and payee rules refuse and move nothing; revoke sets the approval to zero | `contracts/wallet-allowance/src/test.rs` (13 tests, including `one_owner_signature_covers_both_the_rules_and_the_token_approval`) |
+| The rolling cap cannot be spent twice around a reset | `spending_the_limit_twice_around_a_reset_is_refused`; `examples/wallet-allowance/reset-trick.test.ts` runs the same steps against a cap that does reset and shows they catch it |
+| The same on testnet with Circle's test USDC: payments leave the owner's own account; over the per-payment limit (104), a stranger (106), over the window (105), the whole limit again just after a reset (105) and after revoke (101) are refused, each with a failed transaction on the network | `examples/wallet-allowance/testnet-run.json` (16 steps); `pnpm demo:wallet` repeats it |
 
 ## Honest limits
 
-- **Two recorded testnet runs.** `testnet-run.json` uses Ed25519 `External` signers for owner and agent.
+- **Only one real wallet was tried.** The page ran end to end with the Varial (formerly Freighter) 5.55.0
+  extension, in an automated browser with a new test account (`examples/wallet-allowance/varial-run.json`).
+  The testnet script signs with a plain keypair. LOBSTR has not been tried: phone connection (WalletConnect)
+  is off until a project id is set in `examples/allowance/web/testnet.json`.
+- **The wallet contract is new and unaudited.** Testnet only. One allowance per wallet and
+  token; at most 64 payments inside one period. It has no admin and no upgrade path.
+- **A wallet allowance is a token approval.** While it lasts, the contract may move up to the remaining total
+  from the wallet, only as the stored rules say.
+- **Windows are counted in ledgers.** "24 hours" is 17280 ledgers, which is a day at 5 seconds each. The reset
+  trick is shown on testnet with a 24-ledger window (about 2 minutes), because nobody wants to wait a day.
+- **It cannot pay an x402 website directly.** The x402 `exact` scheme accepts only a plain token `transfer` signed
+  by the payer, and this contract makes the transfer for the agent.
+
+- **Two recorded smart-account runs.** `examples/allowance/testnet-run.json` uses Ed25519 `External` signers for owner and agent.
   `testnet-passkey-run.json` uses a passkey (P-256) owner and an Ed25519 agent. Native XLM stands in for USDC
   in both. An ML-DSA agent signer was **not** run.
 - **What the passkey run covers.** The script signs with a software P-256 key, and the web page was driven in
