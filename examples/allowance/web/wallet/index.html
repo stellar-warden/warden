@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warden Allowance: let an agent spend from your wallet, within limits</title>
+<meta name="description" content="Try it on Stellar testnet: connect your wallet, sign once, and an agent can pay in USDC inside the limits you set.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="../../">warden</a>
+  <a class="mode" href="../">Try with a passkey</a>
+  <span class="net">Stellar testnet. No real money.</span>
+</header>
+
+<main class="wrap">
+  <h1>Let an agent spend from your wallet, within limits.</h1>
+  <p class="lede">Your money stays in your wallet. Sign once to set the rules, and switch it off whenever you like.</p>
+
+  <div class="layout">
+    <div class="steps">
+      <section id="s-connect" class="step">
+        <h2>Your wallet</h2>
+        <p>Set it to Stellar testnet first. An empty testnet account gets free test money.</p>
+        <div class="row">
+          <button class="btn primary" id="varial">Connect Varial (formerly Freighter)</button>
+          <button class="btn" id="lobstr">Connect LOBSTR on phone</button>
+        </div>
+        <p id="lobstr-note" class="hint" hidden></p>
+        <div id="qr" class="qr" hidden></div>
+        <p id="address" class="address" hidden></p>
+        <div id="buy-box" hidden>
+          <p>You need test USDC for this. One signature buys 20 with your free test XLM.</p>
+          <button class="btn primary" id="buy">Get 20 test USDC</button>
+        </div>
+      </section>
+
+      <section id="s-grant" class="step" data-off>
+        <h2>The rules</h2>
+        <p>The agent may pay one address, for one day, inside these numbers.</p>
+        <form id="grant-form">
+          <label>Most per payment (USDC)<input id="per-payment" inputmode="decimal" value="1" required></label>
+          <label>Most in any 24 hours (USDC)<input id="per-day" inputmode="decimal" value="3" required></label>
+          <label>Most in total (USDC)<input id="total" inputmode="decimal" value="10" required></label>
+          <label>Who it may pay<input id="payee" spellcheck="false" autocomplete="off"><span class="hint">A G... address that holds USDC. Leave empty for a test shop.</span></label>
+          <button class="btn primary">Sign with my wallet</button>
+        </form>
+      </section>
+
+      <section id="s-agent" class="step" data-off>
+        <h2>The agent spends</h2>
+        <p>No wallet popup here. The agent signs with its own key.</p>
+        <form id="pay-form" class="stack">
+          <label>Pay to<input id="to" spellcheck="false" autocomplete="off" required></label>
+          <label>Amount (USDC)<input id="amount" inputmode="decimal" value="1" required></label>
+          <div class="row">
+            <button class="btn primary">Let the agent pay</button>
+            <button class="btn" type="button" id="stranger">Try paying a stranger 1</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="s-trick" class="step" data-off>
+        <h2>Try to spend the limit twice</h2>
+        <p>A daily limit that resets at midnight can be spent at 23:59 and again at 00:01. This one always counts back from now, so there is no reset to wait for.</p>
+        <p>See it with a limit of 1 USDC per 2 minutes. It replaces your rules, needs one signature and takes up to 3 minutes.</p>
+        <button id="trick" class="btn primary">Sign the short limit and try</button>
+      </section>
+
+      <section id="s-revoke" class="step" data-off>
+        <h2>Switch it off</h2>
+        <p>One signature and the agent can take nothing more.</p>
+        <button id="revoke" class="btn danger">Revoke with my wallet</button>
+      </section>
+    </div>
+
+    <aside class="panel">
+      <dl class="stats">
+        <div><dt>USDC in your wallet</dt><dd id="balance">-</dd></div>
+        <div><dt>Spent in the window</dt><dd id="spent">0</dd></div>
+        <div><dt>Limit</dt><dd id="limit">not set</dd></div>
+        <div><dt>Agent</dt><dd id="state">no rules</dd></div>
+      </dl>
+      <p id="busy" class="busy" role="status" aria-live="polite"></p>
+      <ol id="feed" class="feed" aria-live="polite"><li class="empty">Every payment and refusal shows up here.</li></ol>
+    </aside>
+  </div>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

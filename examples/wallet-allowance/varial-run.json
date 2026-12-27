@@ -1,0 +1,74 @@
+{
+  "what": "The wallet page driven end to end with the real Varial (formerly Freighter) 5.55.0 extension on testnet, in an automated browser, with a new test account. Refusals on the page come from simulation, so they have no transaction; testnet-run.json has refusals sent to the network.",
+  "date": "2026-12-25",
+  "wallet": "GD6JKUXU7WENC5BKODWQVF5FKRI7D56KIZAI2OUPKE6T4JJPMJ3KANBY",
+  "contract": "CBDKRHSPAE2VZ5SZLEGI45CQ4WOPKSTBLNK6H776YTMRBHBQYKSSLFIT",
+  "steps": [
+    {
+      "result": "accepted",
+      "shown": "Wallet connected Nothing is allowed yet."
+    },
+    {
+      "result": "accepted",
+      "shown": "Bought 20 test USDC With test XLM, on the network's own exchange.",
+      "tx": "9ac46dc1148103517cbb50886f6fe567e6c2ed186d54b6d6d6b8a72f4393839f",
+      "source": "GD6JKUXU7WENC5BKODWQVF5FKRI7D56KIZAI2OUPKE6T4JJPMJ3KANBY"
+    },
+    {
+      "result": "accepted",
+      "shown": "Rules signed The agent can now pay, inside them.",
+      "tx": "846e2baf34a27e9a6f5ecb5c17a58037588d051ab303c880e0e721bc8c2cff99",
+      "source": "GD6JKUXU7WENC5BKODWQVF5FKRI7D56KIZAI2OUPKE6T4JJPMJ3KANBY"
+    },
+    {
+      "result": "accepted",
+      "shown": "Paid the test shop 1 USDC Taken from your wallet, inside the rules.",
+      "tx": "74fede7336ea4e5a8270ea8218b9e0a454846f36f53e15d0bbc05a6ae2274966",
+      "source": "GCPVY223IYRCCLJX6YTDRWY7MN3SE6QUA44OKOJLWXPGURKRDCCIJRAC"
+    },
+    {
+      "result": "refused",
+      "shown": "Refused: 1 USDC to a stranger The agent may not pay this address. Contract error 106."
+    },
+    {
+      "result": "refused",
+      "shown": "Refused: 2 USDC to the test shop More than one payment may be. Contract error 104."
+    },
+    {
+      "result": "accepted",
+      "shown": "Paid the test shop 1 USDC Taken from your wallet, inside the rules.",
+      "tx": "e0e1d797172d69dad80ee0d0a5c4458e6612c90a89853373de4fe06b6934dcb3",
+      "source": "GCPVY223IYRCCLJX6YTDRWY7MN3SE6QUA44OKOJLWXPGURKRDCCIJRAC"
+    },
+    {
+      "result": "accepted",
+      "shown": "Paid the test shop 1 USDC Taken from your wallet, inside the rules.",
+      "tx": "de9d1cc2e2165b4a974782eda6cd2c0d9cb87dd01f731d5538363bb8b2ac79d3",
+      "source": "GCPVY223IYRCCLJX6YTDRWY7MN3SE6QUA44OKOJLWXPGURKRDCCIJRAC"
+    },
+    {
+      "result": "refused",
+      "shown": "Refused: 1 USDC to the test shop That would pass the limit for this window. Contract error 105."
+    },
+    {
+      "result": "refused",
+      "shown": "Refused: 1 USDC more About 20 seconds later, with the reset behind it. A limit that resets would have paid. Contract error 105."
+    },
+    {
+      "result": "accepted",
+      "shown": "Spent the whole limit: 1 USDC About 20 seconds before a reset.",
+      "tx": "b6323eeddb5ca35484b2df57580a5551c820fa1edf82a71704f96fe90f1879d1",
+      "source": "GCPVY223IYRCCLJX6YTDRWY7MN3SE6QUA44OKOJLWXPGURKRDCCIJRAC"
+    },
+    {
+      "result": "accepted",
+      "shown": "Agent switched off It can take nothing more. Try paying again.",
+      "tx": "6a6105c130048dc8eb0ab19fbc9052843457d88e37db833db344277d90a32d74",
+      "source": "GD6JKUXU7WENC5BKODWQVF5FKRI7D56KIZAI2OUPKE6T4JJPMJ3KANBY"
+    },
+    {
+      "result": "refused",
+      "shown": "Refused: 1 USDC to the test shop You switched this agent off. Contract error 101."
+    }
+  ]
+}

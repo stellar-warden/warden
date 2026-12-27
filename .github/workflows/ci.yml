@@ -50,3 +50,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: contracts/allowance-guard }
       - run: cargo test --manifest-path contracts/allowance-guard/Cargo.toml
+
+  wallet-allowance:
+    # allowance from a classic wallet: the contract's unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: contracts/wallet-allowance }
+      - run: cargo test --manifest-path contracts/wallet-allowance/Cargo.toml
