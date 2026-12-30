@@ -27,10 +27,10 @@ function render() {
     el.toggleAttribute("data-off", !on);
     for (const b of el.querySelectorAll("button")) b.disabled = working || !on;
   }
-  $<HTMLButtonElement>("varial").hidden = $("lobstr").hidden = !!wallet;
+  $("varial").hidden = !!wallet;
+  // Phone wallets need a WalletConnect project id; without one there is nothing to offer.
+  $("lobstr").hidden = !!wallet || !net.walletConnectProjectId;
   $("buy-box").hidden = !wallet || hasUsdc;
-  $("lobstr-note").hidden = !!wallet || !!net.walletConnectProjectId;
-  if (!net.walletConnectProjectId) $<HTMLButtonElement>("lobstr").disabled = true;
 }
 
 function log(kind: "ok" | "no", title: string, detail = "", hash?: string) {
@@ -101,9 +101,6 @@ $("buy").addEventListener("click", () =>
   }),
 );
 
-if (!net.walletConnectProjectId) {
-  $("lobstr-note").textContent = "Phone connection is not set up on this copy of the site yet.";
-}
 $("lobstr").addEventListener("click", () =>
   run("Waiting for your phone", async () => {
     const show = async (uri: string) => {
