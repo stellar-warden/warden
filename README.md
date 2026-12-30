@@ -8,7 +8,16 @@ It is for anyone who runs an AI agent that needs to pay for things and does not 
 
 **Entry for Stellar Hacks: Full Orbit.** Stellar testnet only, not audited. Everything new since the event opened is listed in [FULL_ORBIT.md](FULL_ORBIT.md), with a check for each claim and the honest limits.
 
-## Run it
+## Try it
+
+**In your browser, nothing to clone:**
+
+- [Use your own wallet](https://stellar-warden.github.io/warden/demo/wallet/): needs the Varial (formerly Freighter) extension set to testnet.
+- [Use a passkey](https://stellar-warden.github.io/warden/demo/): no wallet needed. This is the second mode, a smart account.
+
+Both run on Stellar testnet with free test money. Overview: [stellar-warden.github.io/warden](https://stellar-warden.github.io/warden/).
+
+**From the code:**
 
 ```bash
 pnpm install && pnpm build && pnpm dev:demo
@@ -69,7 +78,7 @@ cargo test --manifest-path contracts/allowance-guard/Cargo.toml  # contract test
 
 What is and is not proven is listed in [FULL_ORBIT.md](FULL_ORBIT.md); how to run and verify it is in [AGENTS.md](AGENTS.md). Testnet only. One real run against an OZ v0.8 account is recorded in [examples/allowance/testnet-run.json](examples/allowance/testnet-run.json), and a passkey-owner run in [testnet-passkey-run.json](examples/allowance/testnet-passkey-run.json). An ML-DSA agent has not been run.
 
-Try it in a browser: open the same demo at `http://localhost:5173/`, create an account with a passkey, give the agent a budget and try to make it overspend.
+Try it [in your browser](https://stellar-warden.github.io/warden/demo/), or at `http://localhost:5173/` from the code: create an account with a passkey, give the agent a budget and try to make it overspend.
 
 ## Earlier work: the policy builder
 
